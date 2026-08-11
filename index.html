@@ -26,10 +26,11 @@
 
     <!-- 網頁自訂樣式 -->
     <style>
-        body { margin: 0; overflow: hidden; background-color: #f3f4f6; }
+        body { margin: 0; overflow: auto; background-color: #f3f4f6; }
         .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
         .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 10px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.2); }
         .tate-chu-yoko { text-combine-upright: all; -webkit-text-combine: horizontal; display: inline-block; }
         .font-bopomofo { font-family: '王漢宗中楷體注音', '文鼎中楷注音', '全字庫注音體', 'BPMF', serif; }
         .font-zhuyin-only { font-family: '文鼎注音寬字', 'BPMF', serif; }
@@ -439,7 +440,7 @@
           const getFontClass = () => settings.cbFont === 'bopomofo' ? "font-bopomofo" : settings.cbFont === 'zhuyinOnly' ? "font-zhuyin-only" : settings.cbFont === 'kai' ? "font-kai" : "font-sans";
 
           return (
-            <div className="min-h-[100dvh] w-full bg-[#f3f4f6] flex flex-col font-sans selection:bg-pink-200 overflow-hidden">
+            <div className="min-h-[100dvh] w-full min-w-[320px] bg-[#f3f4f6] flex flex-col font-sans selection:bg-pink-200 overflow-auto">
               {toastMessage && (
                 <div style={{ pointerEvents: 'none' }} className="fixed top-1/4 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-2xl shadow-[0_10px_40px_rgba(0,0,0,0.5)] z-[999999] animate-bounce font-bold text-sm text-center tracking-wide border-2 border-white/20">
                   {toastMessage}
@@ -486,7 +487,7 @@
                 </div>
               </header>
 
-              <main className="flex-1 flex overflow-hidden p-3 gap-2 relative bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] bg-black/5 z-10">
+              <main className="flex-1 flex min-h-[450px] overflow-hidden p-3 gap-2 relative bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] bg-black/5 z-10">
                 {(settings.viewMode === 'both' || settings.viewMode === 'checkin') && (
                   <section style={{ width: settings.viewMode === 'checkin' ? '100%' : `${leftPaneWidth}%` }} className="flex flex-col bg-white rounded-3xl shadow-md border-2 border-white overflow-hidden relative">
                     <div className="absolute top-4 left-4 opacity-5 pointer-events-none rotate-12"><Star size={40} className="text-pink-400 fill-current"/></div>
@@ -494,29 +495,37 @@
 
                     <div className="pt-4 pb-2 flex flex-col items-center shrink-0 z-10">
                       <ClockDisplay clockStyleIndex={settings.clockStyle} onClick={() => setSettings({...settings, clockStyle: ((settings.clockStyle || 0) + 1) % 5})} />
-                      <div className="mt-4 flex flex-wrap justify-center gap-2 md:gap-3 px-2">
-                        <div className="flex items-baseline gap-2 px-6 py-1.5 rounded-full border border-blue-200 bg-blue-50/80 text-blue-600 shadow-sm min-w-[100px] justify-center transition-all hover:bg-blue-100"><span className="text-xs font-bold opacity-80 pointer-events-none">應到:</span><span className="text-xl font-black pointer-events-none">{stats.total}</span></div>
-                        <div className="flex items-baseline gap-2 px-6 py-1.5 rounded-full border border-emerald-200 bg-emerald-50/80 text-emerald-600 shadow-sm min-w-[100px] justify-center transition-all hover:bg-emerald-100"><span className="text-xs font-bold opacity-80 pointer-events-none">已到:</span><span className="text-xl font-black pointer-events-none">{stats.present}</span></div>
-                        <div className="flex items-baseline gap-2 px-6 py-1.5 rounded-full border border-red-200 bg-red-50/80 text-red-600 shadow-sm min-w-[100px] justify-center transition-all hover:bg-red-100"><span className="text-xs font-bold opacity-80 pointer-events-none">遲到:</span><span className="text-xl font-black pointer-events-none">{stats.late}</span></div>
-                        <div className="flex items-baseline gap-2 px-6 py-1.5 rounded-full border border-amber-300 bg-amber-50/80 text-amber-700 shadow-sm min-w-[100px] justify-center transition-all hover:bg-amber-100"><span className="text-xs font-bold opacity-80 pointer-events-none">未到:</span><span className="text-xl font-black pointer-events-none">{stats.absent}</span></div>
-                        <div className="flex items-baseline gap-2 px-6 py-1.5 rounded-full border border-purple-200 bg-purple-50/80 text-purple-600 shadow-sm min-w-[100px] justify-center transition-all hover:bg-purple-100"><span className="text-xs font-bold opacity-80 pointer-events-none">請假:</span><span className="text-xl font-black pointer-events-none">{stats.leave}</span></div>
-                        <div className="flex items-baseline gap-2 px-6 py-1.5 rounded-full border border-cyan-200 bg-cyan-50/80 text-cyan-600 shadow-sm min-w-[100px] justify-center transition-all hover:bg-cyan-100"><span className="text-xs font-bold opacity-80 pointer-events-none">社團:</span><span className="text-xl font-black pointer-events-none">{stats.club}</span></div>
+                      <div className="mt-4 flex flex-wrap justify-center gap-2 md:gap-3 px-2 w-full overflow-x-auto custom-scrollbar pb-2">
+                        <div className="flex items-baseline gap-2 px-4 py-1.5 md:px-6 md:py-1.5 rounded-full border border-blue-200 bg-blue-50/80 text-blue-600 shadow-sm min-w-[80px] md:min-w-[100px] justify-center transition-all hover:bg-blue-100 shrink-0"><span className="text-[10px] md:text-xs font-bold opacity-80 pointer-events-none">應到:</span><span className="text-lg md:text-xl font-black pointer-events-none">{stats.total}</span></div>
+                        <div className="flex items-baseline gap-2 px-4 py-1.5 md:px-6 md:py-1.5 rounded-full border border-emerald-200 bg-emerald-50/80 text-emerald-600 shadow-sm min-w-[80px] md:min-w-[100px] justify-center transition-all hover:bg-emerald-100 shrink-0"><span className="text-[10px] md:text-xs font-bold opacity-80 pointer-events-none">已到:</span><span className="text-lg md:text-xl font-black pointer-events-none">{stats.present}</span></div>
+                        <div className="flex items-baseline gap-2 px-4 py-1.5 md:px-6 md:py-1.5 rounded-full border border-red-200 bg-red-50/80 text-red-600 shadow-sm min-w-[80px] md:min-w-[100px] justify-center transition-all hover:bg-red-100 shrink-0"><span className="text-[10px] md:text-xs font-bold opacity-80 pointer-events-none">遲到:</span><span className="text-lg md:text-xl font-black pointer-events-none">{stats.late}</span></div>
+                        <div className="flex items-baseline gap-2 px-4 py-1.5 md:px-6 md:py-1.5 rounded-full border border-amber-300 bg-amber-50/80 text-amber-700 shadow-sm min-w-[80px] md:min-w-[100px] justify-center transition-all hover:bg-amber-100 shrink-0"><span className="text-[10px] md:text-xs font-bold opacity-80 pointer-events-none">未到:</span><span className="text-lg md:text-xl font-black pointer-events-none">{stats.absent}</span></div>
+                        <div className="flex items-baseline gap-2 px-4 py-1.5 md:px-6 md:py-1.5 rounded-full border border-purple-200 bg-purple-50/80 text-purple-600 shadow-sm min-w-[80px] md:min-w-[100px] justify-center transition-all hover:bg-purple-100 shrink-0"><span className="text-[10px] md:text-xs font-bold opacity-80 pointer-events-none">請假:</span><span className="text-lg md:text-xl font-black pointer-events-none">{stats.leave}</span></div>
+                        <div className="flex items-baseline gap-2 px-4 py-1.5 md:px-6 md:py-1.5 rounded-full border border-cyan-200 bg-cyan-50/80 text-cyan-600 shadow-sm min-w-[80px] md:min-w-[100px] justify-center transition-all hover:bg-cyan-100 shrink-0"><span className="text-[10px] md:text-xs font-bold opacity-80 pointer-events-none">社團:</span><span className="text-lg md:text-xl font-black pointer-events-none">{stats.club}</span></div>
                       </div>
                     </div>
 
                     <div className="flex-1 p-2 md:p-4 z-10 flex flex-col overflow-hidden">
-                      <div className="grid grid-cols-6 gap-1.5 md:gap-2.5 flex-1 w-full" style={{ gridTemplateRows: `repeat(${Math.ceil(students.length / 6)}, minmax(0, 1fr))` }}>
-                        {students.map(s => {
-                          if (s.type === 'empty') return <div key={s.id} className="flex items-center justify-center rounded-2xl bg-slate-50 text-slate-200 font-black text-xl border-2 border-dashed border-slate-100 w-full h-full pointer-events-none">{s.id}</div>;
-                          const isNormal = s.type === 'normal'; const isLeave = s.type === 'leave'; const isClub = s.type === 'club'; const isAbsent = s.status === 'absent'; const isLate = s.status === 'late';
-                          return (
-                            <button key={s.id} type="button" onClickCapture={(e) => { e.stopPropagation(); if (isNormal && isAbsent) handleCheckIn(s.id); }} className={`relative flex flex-col items-center justify-center rounded-2xl border-2 transition-all duration-300 shadow-sm group w-full h-full overflow-hidden ${isAbsent && isNormal ? 'bg-white border-slate-200 text-slate-600 hover:border-pink-300 hover:bg-pink-50 hover:-translate-y-0.5 cursor-pointer' : 'cursor-default'} ${s.status === 'on-time' ? 'bg-emerald-50 border-emerald-400 text-emerald-800' : ''} ${isLate ? 'bg-red-50 border-red-300 text-red-700' : ''} ${isLeave ? 'bg-orange-50 border-orange-300 text-orange-700 opacity-90' : ''} ${isClub ? 'bg-purple-50 border-purple-300 text-purple-700 opacity-90' : ''}`}>
-                              <span className="text-xl md:text-3xl font-black mb-0.5 opacity-100 pointer-events-none">{s.id}</span>
-                              {s.name && <span className="text-[13px] md:text-[16px] font-black mb-0.5 truncate w-full px-1 leading-tight text-center tracking-wider pointer-events-none">{s.name}</span>}
-                              <span className={`text-[9px] md:text-[11px] font-black px-1.5 md:px-2 py-0.5 rounded-full tracking-wide shrink-0 pointer-events-none ${isAbsent ? 'bg-slate-100 text-slate-400' : 'bg-white/80 shadow-sm'}`}>{isLeave ? '請假' : isClub ? '社團' : (s.arrivalTime || '未到')}</span>
-                            </button>
-                          );
-                        })}
+                      <div className="overflow-y-auto custom-scrollbar h-full w-full pr-1">
+                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 md:gap-2.5 w-full min-h-full" style={{ gridAutoRows: 'minmax(80px, 1fr)' }}>
+                          {students.map(s => {
+                            if (s.type === 'empty') return <div key={s.id} className="flex items-center justify-center rounded-2xl bg-slate-50 text-slate-200 font-black text-xl border-2 border-dashed border-slate-100 w-full h-full min-h-[80px] pointer-events-none">{s.id}</div>;
+                            
+                            const isNormal = s.type === 'normal';
+                            const isLeave = s.type === 'leave';
+                            const isClub = s.type === 'club';
+                            const isAbsent = s.status === 'absent';
+                            const isLate = s.status === 'late';
+
+                            return (
+                              <button key={s.id} type="button" onClickCapture={(e) => { e.stopPropagation(); if (isNormal && isAbsent) handleCheckIn(s.id); }} className={`relative flex flex-col items-center justify-center rounded-2xl border-2 transition-all duration-300 shadow-sm group w-full h-full min-h-[80px] overflow-hidden ${isAbsent && isNormal ? 'bg-white border-slate-200 text-slate-600 hover:border-pink-300 hover:bg-pink-50 hover:-translate-y-0.5 cursor-pointer' : 'cursor-default'} ${s.status === 'on-time' ? 'bg-emerald-50 border-emerald-400 text-emerald-800' : ''} ${isLate ? 'bg-red-50 border-red-300 text-red-700' : ''} ${isLeave ? 'bg-orange-50 border-orange-300 text-orange-700 opacity-90' : ''} ${isClub ? 'bg-purple-50 border-purple-300 text-purple-700 opacity-90' : ''}`}>
+                                <span className="text-lg md:text-2xl lg:text-3xl font-black mb-0.5 opacity-100 pointer-events-none">{s.id}</span>
+                                {s.name && <span className="text-[11px] sm:text-[13px] md:text-[16px] font-black mb-0.5 truncate w-full px-1 leading-tight text-center tracking-wider pointer-events-none">{s.name}</span>}
+                                <span className={`text-[9px] md:text-[11px] font-black px-1.5 md:px-2 py-0.5 rounded-full tracking-wide shrink-0 pointer-events-none ${isAbsent ? 'bg-slate-100 text-slate-400' : 'bg-white/80 shadow-sm'}`}>{isLeave ? '請假' : isClub ? '社團' : (s.arrivalTime || '未到')}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
                   </section>
@@ -544,16 +553,16 @@
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2 md:gap-3">
-                          <div className="flex items-center bg-white/10 rounded-lg border border-white/20 overflow-hidden shadow-sm">
-                             <button type="button" onClickCapture={(e) => { e.stopPropagation(); setSettings({...settings, cbFontSize: Math.max(16, (settings.cbFontSize || 32) - 2)}); }} className="px-4 py-2 md:px-5 md:py-2.5 text-white/90 font-bold hover:bg-white/20 transition-colors">A-</button>
+                          <div className="flex items-center bg-white/10 rounded-lg border border-white/20 overflow-hidden shadow-sm shrink-0">
+                             <button type="button" onClickCapture={(e) => { e.stopPropagation(); setSettings({...settings, cbFontSize: Math.max(16, (settings.cbFontSize || 32) - 2)}); }} className="px-3 py-2 md:px-4 md:py-2.5 text-white/90 font-bold hover:bg-white/20 transition-colors">A-</button>
                              <span className="px-2 text-white/90 font-mono text-sm pointer-events-none">{settings.cbFontSize || 32}</span>
-                             <button type="button" onClickCapture={(e) => { e.stopPropagation(); setSettings({...settings, cbFontSize: (settings.cbFontSize || 32) + 2}); }} className="px-4 py-2 md:px-5 md:py-2.5 text-white/90 font-bold hover:bg-white/20 transition-colors">A+</button>
+                             <button type="button" onClickCapture={(e) => { e.stopPropagation(); setSettings({...settings, cbFontSize: (settings.cbFontSize || 32) + 2}); }} className="px-3 py-2 md:px-4 md:py-2.5 text-white/90 font-bold hover:bg-white/20 transition-colors">A+</button>
                           </div>
-                          <div className="flex items-center gap-1.5">
-                            <button type="button" onClickCapture={(e) => { e.stopPropagation(); setSettings({...settings, showListNumber: !settings.showListNumber}); }} className={`px-4 py-2 md:px-5 md:py-2.5 rounded-lg border text-sm md:text-base font-bold transition-colors shadow-sm ${settings.showListNumber ? 'bg-white/20 border-white/40 text-white' : 'border-white/20 text-white/60 hover:bg-white/10'}`}>序號</button>
-                            <button type="button" onClickCapture={(e) => { e.stopPropagation(); setSettings({...settings, showTasks: !settings.showTasks}); }} className={`px-4 py-2 md:px-5 md:py-2.5 rounded-lg border text-sm md:text-base font-bold transition-colors shadow-sm ${settings.showTasks ? 'bg-white/20 border-white/40 text-white' : 'border-white/20 text-white/60 hover:bg-white/10'}`}>任務</button>
-                            <button type="button" onClickCapture={(e) => { e.stopPropagation(); setSettings({...settings, cbDirection: settings.cbDirection==='horizontal'?'vertical':'horizontal'}); }} className={`px-4 py-2 md:px-5 md:py-2.5 rounded-lg border text-sm md:text-base font-bold transition-colors shadow-sm ${settings.cbDirection==='vertical' ? 'bg-white/20 border-white/40 text-white' : 'border-white/20 text-white/60 hover:bg-white/10'}`}>{settings.cbDirection==='vertical' ? '直式' : '橫式'}</button>
-                            <button type="button" onClickCapture={(e) => { e.stopPropagation(); setIsEditing(!isEditing); }} className={`px-5 py-2 md:px-6 md:py-2.5 rounded-lg text-sm md:text-base font-black transition-all shadow-md ml-1 ${isEditing ? 'bg-[#ffd54f] text-[#6b4423]' : 'bg-[#ffd54f]/90 hover:bg-[#ffd54f] text-[#6b4423]'}`}>{isEditing ? '完成' : '編輯'}</button>
+                          <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 max-w-full">
+                            <button type="button" onClickCapture={(e) => { e.stopPropagation(); setSettings({...settings, showListNumber: !settings.showListNumber}); }} className={`px-3 py-2 md:px-4 md:py-2.5 rounded-lg border text-sm md:text-base font-bold transition-colors shadow-sm shrink-0 ${settings.showListNumber ? 'bg-white/20 border-white/40 text-white' : 'border-white/20 text-white/60 hover:bg-white/10'}`}>序號</button>
+                            <button type="button" onClickCapture={(e) => { e.stopPropagation(); setSettings({...settings, showTasks: !settings.showTasks}); }} className={`px-3 py-2 md:px-4 md:py-2.5 rounded-lg border text-sm md:text-base font-bold transition-colors shadow-sm shrink-0 ${settings.showTasks ? 'bg-white/20 border-white/40 text-white' : 'border-white/20 text-white/60 hover:bg-white/10'}`}>任務</button>
+                            <button type="button" onClickCapture={(e) => { e.stopPropagation(); setSettings({...settings, cbDirection: settings.cbDirection==='horizontal'?'vertical':'horizontal'}); }} className={`px-3 py-2 md:px-4 md:py-2.5 rounded-lg border text-sm md:text-base font-bold transition-colors shadow-sm shrink-0 ${settings.cbDirection==='vertical' ? 'bg-white/20 border-white/40 text-white' : 'border-white/20 text-white/60 hover:bg-white/10'}`}>{settings.cbDirection==='vertical' ? '直式' : '橫式'}</button>
+                            <button type="button" onClickCapture={(e) => { e.stopPropagation(); setIsEditing(!isEditing); }} className={`px-4 py-2 md:px-5 md:py-2.5 rounded-lg text-sm md:text-base font-black transition-all shadow-md ml-1 shrink-0 ${isEditing ? 'bg-[#ffd54f] text-[#6b4423]' : 'bg-[#ffd54f]/90 hover:bg-[#ffd54f] text-[#6b4423]'}`}>{isEditing ? '完成' : '編輯'}</button>
                           </div>
                         </div>
                       </div>
