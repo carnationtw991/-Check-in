@@ -2,705 +2,2122 @@
 <html lang="zh-TW">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <!-- 響應式視埠設定，支援桌機、平板與手機自由縮放操作 -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="教室專用學生打卡系統與數位聯絡簿黑板，支援出缺席統計、直橫式切換、注音字型、防覆蓋安全邊界與報表匯出。">
+    <meta name="theme-color" content="#f472b6">
     <title>⭐學生打卡＆數位聯絡簿⭐</title>
-    
+
+    <!-- 內嵌 SVG 網站圖示（避免 GitHub Pages 產生 favicon.ico 404 錯誤） -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%23facc15'/%3E%3Cstop offset='100%25' stop-color='%23ec4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpolygon points='32,12 38,25 52,27 42,37 44,51 32,44 20,51 22,37 12,27 26,25' fill='%23ffffff'/%3E%3C/svg%3E">
+
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    
-    <!-- 引入 React 與 ReactDOM (UMD 版本) -->
-    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
-    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
-    
-    <!-- 引入 Babel 用於在瀏覽器即時編譯 JSX -->
-    <script src="https://unpkg.com/@babel/standalone/babel.min.js" crossorigin></script>
 
-    <!-- 💡 核心修復：強制 Babel 使用 Classic Runtime，阻止其自動產生 import 語法導致瀏覽器報錯 -->
-    <script>
-        Babel.registerPreset('react-classic', {
-            presets: [
-                [Babel.availablePresets['react'], { runtime: 'classic' }]
-            ]
-        });
-    </script>
+    <!-- 引入 Inter 字體 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
 
     <!-- 網頁自訂樣式 -->
     <style>
-        body { margin: 0; overflow: auto; background-color: #f3f4f6; }
-        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
-        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 10px; }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.2); }
-        .tate-chu-yoko { text-combine-upright: all; -webkit-text-combine: horizontal; display: inline-block; }
-        .font-bopomofo { font-family: '王漢宗中楷體注音', '文鼎中楷注音', '全字庫注音體', 'BPMF', serif; }
-        .font-zhuyin-only { font-family: '文鼎注音寬字', 'BPMF', serif; }
-        .font-kai { font-family: '標楷體', 'DFKai-SB', 'BiauKai', 'Kaiti TC', serif; }
-        textarea { word-break: break-all; }
+        /* 基礎設定：保留原生滾動條，讓放大網頁時可自由上下左右滑動 */
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: #f3f4f6;
+            font-family: 'Inter', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            overflow: auto;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 避免快速連續點擊按鈕觸發雙擊放大，但不影響雙指縮放 */
+        button, label, input, textarea {
+            touch-action: manipulation;
+        }
+
+        /* 自訂美化滾動條 */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(100, 116, 139, 0.25);
+            border-radius: 9999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(100, 116, 139, 0.45);
+        }
+
+        /* 黑板內的深色滾動條 */
+        .blackboard-scrollbar::-webkit-scrollbar {
+            width: 7px;
+            height: 7px;
+        }
+        .blackboard-scrollbar::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.12);
+            border-radius: 9999px;
+        }
+        .blackboard-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(255, 213, 79, 0.35);
+            border-radius: 9999px;
+        }
+        .blackboard-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 213, 79, 0.6);
+        }
+
+        /* 縱中橫排版（直式英文數字） */
+        .tate-chu-yoko {
+            text-combine-upright: all;
+            -webkit-text-combine: horizontal;
+            display: inline-block;
+        }
+
+        /* 注音與楷體字型家族 */
+        .font-bopomofo {
+            font-family: '王漢宗中楷體注音', '文鼎中楷注音', '全字庫注音體', 'BPMF', serif;
+        }
+        .font-zhuyin-only {
+            font-family: '文鼎注音寬字', 'BPMF', serif;
+        }
+        .font-kai {
+            font-family: '標楷體', 'DFKai-SB', 'BiauKai', 'Kaiti TC', serif;
+        }
+
+        textarea {
+            word-break: break-all;
+        }
+
+        /* 背景微紋理（純 CSS 實作，無外部圖片相依） */
+        .main-bg-pattern {
+            background-color: #eceef2;
+            background-image: radial-gradient(rgba(148, 163, 184, 0.18) 1px, transparent 1px);
+            background-size: 18px 18px;
+        }
+
+        /* 黑板粉筆灰微質感 */
+        .blackboard-surface {
+            background-color: #2b3a2f;
+            background-image:
+                radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+                radial-gradient(ellipse at top left, rgba(255, 255, 255, 0.05), transparent 60%);
+            background-size: 24px 24px, 100% 100%;
+        }
+
+        /* Toast 浮動提示動畫 */
+        @keyframes toastPop {
+            0% { opacity: 0; transform: translate(-50%, -10px) scale(0.95); }
+            15% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+            85% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -8px) scale(0.97); }
+        }
+        .toast-animate {
+            animation: toastPop 3.2s ease forwards;
+        }
+
+        /* 打卡格線與卡片自動依可用空間縮放，完整呈現所有座號且不產生內部滾軸 */
+        #student-grid {
+            gap: var(--cell-gap, 8px);
+        }
+        #student-grid .student-empty {
+            min-height: var(--cell-min-h, 0px);
+            font-size: var(--cell-id-size, 22px);
+            padding: var(--cell-pad-y, 4px) var(--cell-pad-x, 4px);
+            border-radius: var(--cell-radius, 16px);
+        }
+        #student-grid .student-btn {
+            min-height: var(--cell-min-h, 0px);
+            padding: var(--cell-pad-y, 4px) var(--cell-pad-x, 4px);
+            border-radius: var(--cell-radius, 16px);
+        }
+        #student-grid .student-id {
+            font-size: var(--cell-id-size, 22px);
+            line-height: 1;
+            margin-bottom: var(--cell-mb, 2px);
+        }
+        #student-grid .student-name {
+            font-size: var(--cell-name-size, 13px);
+            line-height: 1.15;
+            margin-bottom: var(--cell-mb, 2px);
+        }
+        #student-grid .student-badge {
+            font-size: var(--cell-badge-size, 11px);
+            line-height: 1.15;
+            padding: var(--cell-badge-py, 2px) var(--cell-badge-px, 8px);
+        }
+
+        /* 桌面版分屏動態寬度（提高選取器權重避免被 Tailwind 的 w-full 覆蓋），平板與手機自動堆疊滿版 */
+        @media (min-width: 1024px) {
+            #main-workspace > #pane-checkin.pane-left-both {
+                width: calc(var(--left-pane-width, 45%) - 16px);
+                flex: 0 0 auto;
+            }
+            #main-workspace > #pane-blackboard.pane-right-both {
+                width: calc(var(--right-pane-width, 55%) - 16px);
+                flex: 1 1 0%;
+                min-width: 0;
+            }
+        }
     </style>
 </head>
 <body>
-    <div id="root"></div>
+    <!-- 瀏覽器停用 JavaScript 時的友善提示 -->
+    <noscript>
+        <div style="padding:16px;text-align:center;background:#fef2f2;color:#991b1b;font-weight:bold;">
+            ⚠️ 本系統需要啟用 JavaScript 才能使用打卡與數位聯絡簿功能，請開啟瀏覽器的 JavaScript 後重新整理。
+        </div>
+    </noscript>
 
-    <!-- 💡 使用自訂的 react-classic preset -->
-    <script type="text/babel" data-presets="react-classic">
-        const { useState, useEffect, useCallback } = React;
+    <div id="app-root" class="min-h-[100dvh] w-full min-w-[320px] bg-[#f3f4f6] flex flex-col font-sans selection:bg-pink-200 overflow-x-hidden">
+        <!-- 浮動 Toast 提示訊息 -->
+        <div id="toast-container" role="status" aria-live="polite" class="hidden fixed top-20 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-2xl shadow-[0_10px_40px_rgba(0,0,0,0.45)] z-[999999] font-bold text-sm text-center tracking-wide border-2 border-white/20 pointer-events-none max-w-[90vw]"></div>
 
-        // --- 內建圖示庫 (確保單檔運行絕對穩定) ---
-        const IconBase = ({ size = 24, className = "", children }) => (
-            <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>{children}</svg>
-        );
-        const Settings = (p) => <IconBase {...p}><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></IconBase>;
-        const Download = (p) => <IconBase {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></IconBase>;
-        const RotateCcw = (p) => <IconBase {...p}><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></IconBase>;
-        const X = (p) => <IconBase {...p}><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></IconBase>;
-        const Unlock = (p) => <IconBase {...p}><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></IconBase>;
-        const Monitor = (p) => <IconBase {...p}><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></IconBase>;
-        const Layout = (p) => <IconBase {...p}><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><line x1="3" x2="21" y1="9" y2="9"/><line x1="9" x2="9" y1="21" y2="9"/></IconBase>;
-        const Maximize2 = (p) => <IconBase {...p}><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></IconBase>;
-        const Upload = (p) => <IconBase {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></IconBase>;
-        const Star = (p) => <IconBase {...p}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></IconBase>;
-        const FileText = (p) => <IconBase {...p}><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></IconBase>;
+        <!-- 頂部全螢幕使用建議提示列 -->
+        <div class="flex-none bg-gradient-to-r from-pink-500 via-rose-400 to-amber-400 text-white text-center py-1.5 px-3 text-xs sm:text-sm font-black tracking-wide shadow-sm z-40">
+            💡 建議將視窗全螢幕使用，效果最佳
+        </div>
 
-        // --- 核心組件與邏輯 ---
-        function useLocalStorage(key, initialValue) {
-          const [storedValue, setStoredValue] = useState(() => {
-            try {
-              if (typeof window === "undefined") return initialValue;
-              const item = window.localStorage.getItem(key);
-              if (!item) return initialValue;
-              const parsed = JSON.parse(item);
-              if (typeof initialValue === 'object' && parsed !== null && !Array.isArray(initialValue)) {
-                return { ...initialValue, ...parsed };
-              }
-              return parsed !== null ? parsed : initialValue;
-            } catch (error) {
-              return initialValue;
-            }
-          });
-
-          const setValue = useCallback((value) => {
-            setStoredValue((prev) => {
-              const valueToStore = value instanceof Function ? value(prev) : value;
-              try {
-                if (typeof window !== "undefined") {
-                  window.localStorage.setItem(key, JSON.stringify(valueToStore));
-                }
-              } catch (error) {
-                console.warn("Storage warning:", error);
-              }
-              return valueToStore; 
-            });
-          }, [key]);
-
-          return [storedValue, setValue];
-        }
-
-        const ClockDisplay = ({ clockStyleIndex, onClick }) => {
-          const [time, setTime] = useState(new Date());
-          useEffect(() => {
-            const timer = setInterval(() => setTime(new Date()), 1000);
-            return () => clearInterval(timer);
-          }, []);
-          const timeStr = time.toLocaleTimeString('zh-TW', { hour12: false });
-          const clockStyles = [
-            { name: "數位霓虹", class: "text-[#eaff00] font-mono drop-shadow-[0_0_8px_rgba(234,255,0,0.6)]", bg: "bg-slate-900 px-6 py-1 rounded-2xl" },
-            { name: "圓潤泡泡", class: "text-pink-500 font-black tracking-widest", bg: "bg-white px-8 py-2 rounded-full border-4 border-pink-100 shadow-inner" },
-            { name: "黑板手寫", class: "text-yellow-100 font-serif italic", bg: "bg-[#2a453b] px-6 py-1 rounded-lg border-2 border-white/20" },
-            { name: "簡約卡片", class: "text-slate-700 font-light", bg: "bg-white px-6 py-1 rounded-xl shadow-sm border border-slate-100" },
-            { name: "經典木質", class: "text-amber-900 font-serif font-bold", bg: "bg-amber-100 px-6 py-1 rounded-md border-b-4 border-amber-300 shadow-sm" }
-          ];
-          const currentStyle = clockStyles[clockStyleIndex || 0] || clockStyles[0];
-          return (
-            <div className={`cursor-pointer transition-all active:scale-95 ${currentStyle.bg}`} onClickCapture={(e) => { e.stopPropagation(); onClick(); }}>
-              <div className={`text-4xl md:text-5xl font-bold ${currentStyle.class}`}>{timeStr}</div>
+        <!-- 頂部導覽與操作工具列 -->
+        <header class="flex-none py-2.5 bg-white px-3 sm:px-5 flex flex-wrap items-center justify-between gap-2 border-b-2 border-pink-50 shadow-sm relative z-30">
+            <!-- 網站標題 -->
+            <div class="flex items-center gap-2 shrink-0">
+                <div class="bg-gradient-to-r from-yellow-400 to-pink-500 p-2 rounded-xl shadow-sm rotate-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" class="text-white" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </div>
+                <h1 class="text-base sm:text-xl md:text-2xl font-black text-slate-700 tracking-tight">⭐學生打卡＆數位聯絡簿⭐</h1>
             </div>
-          );
-        };
 
-        function SchoolCheckInKing() {
-          const [isMounted, setIsMounted] = useState(false);
-          useEffect(() => {
-            const timer = setTimeout(() => { setIsMounted(true); }, 200); 
-            return () => clearTimeout(timer);
-          }, []);
-
-          const [leftPaneWidth, setLeftPaneWidth] = useState(45);
-          const [taskHeight, setTaskHeight] = useState(30);
-          const [taskWidth, setTaskWidth] = useState(30);
-          
-          const [isDraggingH, setIsDraggingH] = useState(false);
-          const [isDraggingV, setIsDraggingV] = useState(false);
-          const [isDraggingTaskW, setIsDraggingTaskW] = useState(false); 
-
-          const [toastMessage, setToastMessage] = useState('');
-          const showToast = useCallback((msg) => {
-            setToastMessage(msg);
-            setTimeout(() => setToastMessage(''), 3500);
-          }, []);
-
-          const [settings, setSettings] = useLocalStorage('king-v6-settings', {
-            totalStudents: 30, idealTime: '07:30', taskEndTime: '08:30', cbDirection: 'horizontal',
-            cbFont: 'sans', cbFontSize: 32, clockStyle: 0, viewMode: 'both', showTasks: true,
-            showListNumber: true, emptyIds: '', leaveIds: '', clubIds: '', bulkText: '', 
-          });
-
-          const [isEditing, setIsEditing] = useState(false);
-          const [students, setStudents] = useLocalStorage('king-v6-students', []);
-          const [contactBookData, setContactBookData] = useLocalStorage('king-v6-cb-data', {});
-          const [taskData, setTaskData] = useLocalStorage('king-v6-task-data', {});
-          const [viewDate, setViewDate] = useState(new Date());
-          const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-          const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
-          const [unlockId, setUnlockId] = useState('');
-
-          const formatDateKey = useCallback((date) => {
-            if (!date) return new Date().toISOString().split('T')[0];
-            const d = new Date(date);
-            d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
-            return d.toISOString().split('T')[0];
-          }, []);
-
-          const currentViewDateKey = formatDateKey(viewDate);
-
-          useEffect(() => {
-            if (!isMounted) return;
-            const isWeekend = viewDate.getDay() === 0 || viewDate.getDay() === 6;
-            const isToday = currentViewDateKey === formatDateKey(new Date());
-            setContactBookData(prev => {
-              if (prev[currentViewDateKey] !== undefined) return prev;
-              return { ...prev, [currentViewDateKey]: (isToday && !isWeekend) ? "國習P.30-P.32\n國作L3\n數作Ch.3\n明帶水彩用具\n交午餐回條\n做家事" : "" };
-            });
-            setTaskData(prev => {
-              if (prev[currentViewDateKey] !== undefined) return prev;
-              return { ...prev, [currentViewDateKey]: (isToday && !isWeekend) ? "靜心晨讀10分鐘\n繳交今日作業\n抄寫聯絡簿" : "" };
-            });
-          }, [currentViewDateKey, viewDate, setContactBookData, setTaskData, isMounted, formatDateKey]);
-
-          useEffect(() => {
-            if (!isMounted) return;
-            setStudents(prev => {
-              let baseList = Array.from({ length: settings.totalStudents }, (_, i) => ({ id: i + 1, name: '', type: 'normal' }));
-              const safeEmptyIds = settings.emptyIds || '';
-              const safeImportText = settings.bulkText || '';
-              const emptyArr = safeEmptyIds.split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
-
-              if (safeImportText.trim() !== '') {
-                const lines = safeImportText.split('\n').filter(l => l.trim() !== '');
-                let autoId = 1;
-                lines.forEach((line) => {
-                  let name = line.trim();
-                  let id = null;
-                  const match = line.match(/^(\d+)[\s,\.\t]+(.+)$/);
-                  if (match) {
-                    id = parseInt(match[1], 10);
-                    name = match[2].trim();
-                    autoId = id + 1; 
-                  } else if (/^\d+$/.test(name)) {
-                     id = parseInt(name, 10);
-                     name = '';
-                     autoId = id + 1;
-                  } else {
-                     while (emptyArr.includes(autoId) && autoId <= settings.totalStudents) { autoId++; }
-                     id = autoId;
-                     autoId++; 
-                  }
-                  const student = baseList.find(s => s.id === id);
-                  if (student) {
-                    student.name = name;
-                    if (name === '空號') student.type = 'empty';
-                  }
-                });
-              }
-
-              const leaveArr = (settings.leaveIds || '').split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
-              const clubArr = (settings.clubIds || '').split(',').map(s => parseInt(s.trim())).filter(n => !isNaN(n));
-
-              return baseList.map(base => {
-                const existing = prev.find(s => s.id === base.id) || { arrivalTime: null, status: 'absent' };
-                let finalType = base.type;
-                if (emptyArr.includes(base.id)) finalType = 'empty';
-                else if (leaveArr.includes(base.id)) finalType = 'leave';
-                else if (clubArr.includes(base.id)) finalType = 'club';
-
-                return { ...base, type: finalType, arrivalTime: existing.arrivalTime, status: existing.status };
-              });
-            });
-          }, [settings.totalStudents, settings.emptyIds, settings.leaveIds, settings.clubIds, settings.bulkText, isMounted, setStudents]);
-
-          useEffect(() => {
-            const handleMouseMove = (e) => {
-              if (isDraggingH) {
-                const newWidth = (e.clientX / window.innerWidth) * 100;
-                if (newWidth > 20 && newWidth < 80) setLeftPaneWidth(newWidth);
-              }
-              if (isDraggingV) {
-                const container = document.getElementById('right-pane-container');
-                if (container) {
-                  const rect = container.getBoundingClientRect();
-                  const newHeight = ((rect.bottom - e.clientY) / rect.height) * 100;
-                  if (newHeight > 10 && newHeight < 60) setTaskHeight(newHeight);
-                }
-              }
-              if (isDraggingTaskW) {
-                const container = document.getElementById('content-area-container');
-                if (container) {
-                  const rect = container.getBoundingClientRect();
-                  const newWidth = ((e.clientX - rect.left) / rect.width) * 100;
-                  if (newWidth > 15 && newWidth < 50) setTaskWidth(newWidth);
-                }
-              }
-            };
-            const handleMouseUp = () => { setIsDraggingH(false); setIsDraggingV(false); setIsDraggingTaskW(false); };
-            
-            if (isDraggingH || isDraggingV || isDraggingTaskW) {
-              document.addEventListener('mousemove', handleMouseMove);
-              document.addEventListener('mouseup', handleMouseUp);
-              document.addEventListener('touchmove', (e) => handleMouseMove({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY }), { passive: false });
-              document.addEventListener('touchend', handleMouseUp);
-            }
-            return () => {
-              document.removeEventListener('mousemove', handleMouseMove);
-              document.removeEventListener('mouseup', handleMouseUp);
-              document.removeEventListener('touchmove', handleMouseMove);
-              document.removeEventListener('touchend', handleMouseUp);
-            };
-          }, [isDraggingH, isDraggingV, isDraggingTaskW]);
-
-          const handleCheckIn = useCallback((id) => {
-            setStudents(prev => prev.map(s => {
-              if (s.id !== id || s.type !== 'normal' || s.status !== 'absent') return s;
-              const now = new Date();
-              const timeStr = now.toLocaleTimeString('zh-TW', { hour12: false, hour: '2-digit', minute: '2-digit' });
-              const [h, m] = (settings.idealTime || '07:30').split(':').map(Number);
-              const ideal = new Date(); ideal.setHours(h, m, 0, 0);
-              return { ...s, arrivalTime: timeStr, status: now <= ideal ? 'on-time' : 'late' };
-            }));
-          }, [settings.idealTime, setStudents]);
-
-          const handleUnlock = () => {
-            const id = parseInt(unlockId);
-            setStudents(prev => prev.map(s => s.id === id ? { ...s, arrivalTime: null, status: 'absent' } : s));
-            setUnlockId('');
-          };
-
-          const triggerDownload = (content, fileName, mimeType) => {
-            try {
-              const blob = new Blob([content], { type: mimeType });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = fileName;
-              a.target = '_blank';
-              document.body.appendChild(a); 
-              a.click();
-              setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 150);
-              showToast('✅ 檔案已請求下載！');
-            } catch (err) {
-              console.error(err);
-              showToast('⚠️ 下載被預覽環境阻擋，請確認權限或在新分頁開啟。');
-            }
-          };
-
-          const exportCSV = () => {
-            const dateStr = formatDateKey(viewDate);
-            const cbText = (contactBookData[currentViewDateKey] || '').replace(/"/g, '""');
-            const taskText = (taskData[currentViewDateKey] || '').replace(/"/g, '""');
-            
-            const currentStats = {
-              total: students.filter(s => s.type !== 'empty').length,
-              present: students.filter(s => (s.status === 'on-time' || s.status === 'late')).length,
-              late: students.filter(s => s.status === 'late').length,
-              absent: students.filter(s => s.status === 'absent' && s.type === 'normal').length,
-              leave: students.filter(s => s.type === 'leave').length,
-              club: students.filter(s => s.type === 'club').length,
-            };
-
-            let csvContent = '\uFEFF'; 
-            csvContent += `報表日期,${dateStr}\n\n`;
-            csvContent += `【今日聯絡簿】\n"${cbText}"\n\n`;
-            csvContent += `【早自習任務】\n"${taskText}"\n\n`;
-            csvContent += `【出缺席統計】\n應到,已到,遲到,未到,請假,社團\n`;
-            csvContent += `${currentStats.total},${currentStats.present},${currentStats.late},${currentStats.absent},${currentStats.leave},${currentStats.club}\n\n`;
-            csvContent += `【學生打卡明細】\n座號,姓名,狀態,打卡時間\n`;
-            
-            students.forEach(s => {
-              if (s.type === 'empty') return;
-              let statusText = '未到';
-              if (s.status === 'on-time') statusText = '準時';
-              else if (s.status === 'late') statusText = '遲到';
-              else if (s.type === 'leave') statusText = '請假';
-              else if (s.type === 'club') statusText = '社團';
-              
-              const name = (s.name || '').replace(/"/g, '""');
-              const time = s.arrivalTime || '';
-              csvContent += `${s.id},"${name}",${statusText},${time}\n`;
-            });
-            triggerDownload(csvContent, `⭐學生打卡報表_${dateStr}.csv`, 'text/csv;charset=utf-8;');
-          };
-
-          const exportData = () => {
-            const data = { settings, students, contactBookData, taskData };
-            triggerDownload(JSON.stringify(data), `⭐學生打卡＆數位聯絡簿⭐_備份_${formatDateKey(new Date())}.json`, 'application/json');
-          };
-
-          const handleFileUpload = (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (event) => {
-              try {
-                const json = JSON.parse(event.target.result);
-                if (json.settings) {
-                  setSettings(prev => {
-                    const merged = { ...prev, ...json.settings };
-                    merged.emptyIds = merged.emptyIds || '';
-                    merged.leaveIds = merged.leaveIds || '';
-                    merged.clubIds = merged.clubIds || '';
-                    merged.bulkText = merged.bulkText || '';
-                    merged.cbDirection = merged.cbDirection || 'horizontal';
-                    merged.cbFont = merged.cbFont || 'sans';
-                    return merged;
-                  });
-                }
-                if (json.students) setStudents(json.students);
-                if (json.contactBookData) setContactBookData(prev => ({ ...prev, ...json.contactBookData }));
-                if (json.taskData) setTaskData(prev => ({ ...prev, ...json.taskData }));
-                showToast('✅ 匯入成功！');
-              } catch (err) { showToast('❌ 匯入失敗，檔案格式不正確。'); }
-            };
-            reader.readAsText(file);
-            e.target.value = '';
-          };
-
-          if (!isMounted) {
-            return (
-              <div className="min-h-screen w-full bg-[#f3f4f6] flex flex-col items-center justify-center font-sans">
-                <div className="w-12 h-12 border-4 border-pink-200 border-t-pink-500 rounded-full animate-spin mb-4"></div>
-                <h2 className="text-xl font-black text-slate-600 tracking-widest">系統準備中...</h2>
-              </div>
-            );
-          }
-
-          const stats = {
-            total: students.filter(s => s.type !== 'empty').length,
-            present: students.filter(s => (s.status === 'on-time' || s.status === 'late')).length,
-            late: students.filter(s => s.status === 'late').length,
-            absent: students.filter(s => s.status === 'absent' && s.type === 'normal').length,
-            leave: students.filter(s => s.type === 'leave').length,
-            club: students.filter(s => s.type === 'club').length,
-          };
-
-          const parseListContent = (text) => text ? text.split('\n').map(line => line.trim()).filter(line => line.length > 0) : [];
-          const cbItems = parseListContent(contactBookData[currentViewDateKey]);
-          const taskItems = parseListContent(taskData[currentViewDateKey]);
-
-          const renderText = (text) => {
-            const isVertical = settings.cbDirection === 'vertical';
-            const isZhuyinOnly = settings.cbFont === 'zhuyinOnly';
-            const isBopomofo = settings.cbFont === 'bopomofo';
-
-            const regex = /([a-zA-Z]+[\.\-]?[0-9]+[\.\)]?|[a-zA-Z0-9]+[\.\)]?|[\-\/]|數|卷)/;
-            const testRegex = /^([a-zA-Z]+[\.\-]?[0-9]+[\.\)]?|[a-zA-Z0-9]+[\.\)]?|[\-\/])$/;
-            
-            const parts = text.split(regex);
-            return parts.map((part, i) => {
-              if (!part) return null;
-
-              if ((part === '數' || part === '卷') && (isZhuyinOnly || isBopomofo)) {
-                if (isZhuyinOnly) {
-                  return <span key={i} style={{ fontSize: '1.65em', lineHeight: '1', verticalAlign: 'middle', textAlign: 'center' }}>{part === '數' ? '述' : '眷'}</span>;
-                } else if (isBopomofo && isVertical) {
-                  return (
-                    <span key={i} style={{ display: 'inline-block', position: 'relative', width: '1em', height: '1em', verticalAlign: 'middle', fontFamily: '"標楷體", "DFKai-SB", "BiauKai", serif' }}>
-                      <span style={{ position: 'absolute', top: '50%', left: '28%', transform: 'translate(-50%, -50%)', fontSize: '0.95em', display: 'flex', alignItems: 'center', justifyContent: 'center', lineHeight: '1', letterSpacing: 'normal' }}>{part}</span>
-                      <div style={{ position: 'absolute', top: '50%', left: '98%', transform: 'translate(-50%, -50%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontSize: part === '數' ? '0.38em' : '0.28em', lineHeight: '1.1', fontFamily: 'sans-serif', writingMode: 'horizontal-tb', letterSpacing: 'normal' }}>
-                        {part === '數' ? <><span style={{ marginBottom: '0.05em' }}>ㄕ</span><span style={{ position: 'relative', display: 'inline-block' }}>ㄨ<span style={{ position: 'absolute', top: '-0.15em', left: '100%', marginLeft: '0.05em', fontSize: '0.9em', fontWeight: 'bold', lineHeight: '1' }}>ˋ</span></span></> : <><span style={{ marginBottom: '0.02em' }}>ㄐ</span><span style={{ marginBottom: '0.02em' }}>ㄩ</span><span style={{ position: 'relative', display: 'inline-block' }}>ㄢ<span style={{ position: 'absolute', top: '-0.15em', left: '100%', marginLeft: '0.05em', fontSize: '0.9em', fontWeight: 'bold', lineHeight: '1' }}>ˋ</span></span></>}
-                      </div>
-                    </span>
-                  );
-                } else if (isBopomofo) {
-                  return (
-                    <span key={i} style={{ display: 'inline-flex', alignItems: 'center', position: 'relative', verticalAlign: 'middle', fontFamily: '"標楷體", "DFKai-SB", "BiauKai", serif', marginRight: '0.1em' }}>
-                      <span className="leading-none" style={{ letterSpacing: 'normal' }}>{part}</span> 
-                      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', fontSize: part === '數' ? '0.45em' : '0.32em', lineHeight: '1.1', paddingLeft: '0.02em', fontFamily: 'sans-serif', writingMode: 'horizontal-tb', letterSpacing: 'normal' }}>
-                        {part === '數' ? <><span style={{ marginBottom: '0.05em' }}>ㄕ</span><span style={{ position: 'relative', display: 'inline-block' }}>ㄨ<span style={{ position: 'absolute', top: '-0.15em', left: '100%', marginLeft: '0.05em', fontSize: '0.9em', fontWeight: 'bold', lineHeight: '1' }}>ˋ</span></span></> : <><span style={{ marginBottom: '0.02em' }}>ㄐ</span><span style={{ marginBottom: '0.02em' }}>ㄩ</span><span style={{ position: 'relative', display: 'inline-block' }}>ㄢ<span style={{ position: 'absolute', top: '-0.15em', left: '100%', marginLeft: '0.05em', fontSize: '0.9em', fontWeight: 'bold', lineHeight: '1' }}>ˋ</span></span></>}
-                      </div>
-                    </span>
-                  );
-                }
-              } else if (testRegex.test(part) && part.length <= 6) {
-                const isDash = part === '-';
-                return <span key={i} className={`${isVertical ? 'tate-chu-yoko' : ''} inline-block font-sans`} style={{ margin: (isBopomofo && !isVertical) ? '0 0.1em 0 0.2em' : '0 0.1em', fontWeight: isZhuyinOnly ? '900' : 'normal', verticalAlign: 'middle', fontSize: isZhuyinOnly ? '1.4em' : '1em', letterSpacing: 'normal', transform: (isVertical && isDash) ? 'rotate(90deg)' : 'none', position: (isBopomofo && !isVertical) ? 'relative' : 'static', top: (isBopomofo && !isVertical) ? '-0.15em' : '0' }}>{part}</span>;
-              }
-              return <span key={i} style={isZhuyinOnly ? { fontSize: '1.65em', lineHeight: '1', verticalAlign: 'middle', textAlign: 'center' } : { verticalAlign: 'middle', lineHeight: '1.2', position: (isBopomofo && !isVertical) ? 'relative' : 'static', top: (isBopomofo && !isVertical) ? '-0.15em' : '0' }}>{part}</span>;
-            });
-          };
-
-          const getWeekdayString = (date) => ['日', '一', '二', '三', '四', '五', '六'][date.getDay()];
-          const getFontClass = () => settings.cbFont === 'bopomofo' ? "font-bopomofo" : settings.cbFont === 'zhuyinOnly' ? "font-zhuyin-only" : settings.cbFont === 'kai' ? "font-kai" : "font-sans";
-
-          return (
-            <div className="min-h-[100dvh] w-full min-w-[320px] bg-[#f3f4f6] flex flex-col font-sans selection:bg-pink-200 overflow-auto">
-              {toastMessage && (
-                <div style={{ pointerEvents: 'none' }} className="fixed top-1/4 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-2xl shadow-[0_10px_40px_rgba(0,0,0,0.5)] z-[999999] animate-bounce font-bold text-sm text-center tracking-wide border-2 border-white/20">
-                  {toastMessage}
-                </div>
-              )}
-
-              <header className="flex-none pt-14 pb-4 bg-white px-4 md:px-6 flex flex-wrap items-center justify-between border-b-2 border-pink-50 shadow-sm relative z-[99999]">
-                <div className="flex items-center gap-2 mb-2 lg:mb-0">
-                  <div className="bg-gradient-to-r from-yellow-400 to-pink-500 p-2.5 rounded-xl shadow-sm rotate-3">
-                    <Star className="text-white w-5 h-5 fill-current pointer-events-none" />
-                  </div>
-                  <h1 className="text-xl md:text-2xl font-black text-slate-700 pointer-events-none">⭐學生打卡＆數位聯絡簿⭐</h1>
+            <!-- 模式切換與功能按鈕群組 -->
+            <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <!-- 檢視模式切換 -->
+                <div class="flex bg-pink-50/70 p-1 rounded-xl sm:mr-2 border border-pink-100 shadow-sm" role="group" aria-label="檢視模式切換">
+                    <button id="btn-mode-both" type="button" class="flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 rounded-lg text-xs sm:text-sm font-black transition-all bg-white shadow-md text-pink-600" title="分屏顯示">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><line x1="3" x2="21" y1="9" y2="9"/><line x1="9" x2="9" y1="21" y2="9"/></svg>
+                        <span class="hidden md:inline pointer-events-none">分屏顯示</span>
+                    </button>
+                    <button id="btn-mode-checkin" type="button" class="flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 rounded-lg text-xs sm:text-sm font-black transition-all text-slate-500 hover:bg-white/90" title="僅顯示打卡區">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/></svg>
+                        <span class="hidden md:inline pointer-events-none">打卡區</span>
+                    </button>
+                    <button id="btn-mode-blackboard" type="button" class="flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 rounded-lg text-xs sm:text-sm font-black transition-all text-slate-500 hover:bg-white/90" title="僅顯示聯絡簿">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/></svg>
+                        <span class="hidden md:inline pointer-events-none">聯絡簿</span>
+                    </button>
                 </div>
 
-                <div className="flex items-center gap-2 md:gap-3 flex-wrap">
-                  <div className="flex bg-pink-50/50 p-1.5 rounded-xl sm:mr-4 border border-pink-100 shadow-sm">
-                    <button type="button" onClickCapture={(e) => { e.stopPropagation(); setSettings({...settings, viewMode:'both'}); }} className={`flex items-center gap-2 px-4 py-2.5 md:px-5 md:py-3 rounded-lg text-sm font-black transition-all hover:bg-white/90 ${settings.viewMode==='both'?'bg-white shadow-md text-pink-600':'text-slate-500'}`}>
-                      <Layout size={20} className="pointer-events-none"/> <span className="hidden md:inline pointer-events-none">分屏顯示</span>
-                    </button>
-                    <button type="button" onClickCapture={(e) => { e.stopPropagation(); setSettings({...settings, viewMode:'checkin'}); }} className={`flex items-center gap-2 px-4 py-2.5 md:px-5 md:py-3 rounded-lg text-sm font-black transition-all hover:bg-white/90 ${settings.viewMode==='checkin'?'bg-white shadow-md text-pink-600':'text-slate-500'}`}>
-                      <Monitor size={20} className="pointer-events-none"/> <span className="hidden md:inline pointer-events-none">打卡區</span>
-                    </button>
-                    <button type="button" onClickCapture={(e) => { e.stopPropagation(); setSettings({...settings, viewMode:'blackboard'}); }} className={`flex items-center gap-2 px-4 py-2.5 md:px-5 md:py-3 rounded-lg text-sm font-black transition-all hover:bg-white/90 ${settings.viewMode==='blackboard'?'bg-white shadow-md text-pink-600':'text-slate-500'}`}>
-                      <Maximize2 size={20} className="pointer-events-none"/> <span className="hidden md:inline pointer-events-none">聯絡簿</span>
-                    </button>
-                  </div>
-                  
-                  <button type="button" onClickCapture={(e) => { e.stopPropagation(); setIsResetConfirmOpen(true); }} className="flex items-center gap-2 px-4 py-2.5 md:px-5 md:py-3 text-slate-600 hover:bg-slate-100 hover:text-pink-500 rounded-xl text-sm font-bold transition-colors">
-                    <RotateCcw size={20} className="pointer-events-none"/> <span className="hidden sm:inline pointer-events-none">重置</span>
-                  </button>
-                  <button type="button" onClickCapture={(e) => { e.stopPropagation(); exportCSV(); }} className="flex items-center gap-2 px-4 py-2.5 md:px-5 md:py-3 text-slate-600 hover:bg-slate-100 hover:text-green-600 rounded-xl text-sm font-bold transition-colors" title="匯出報表">
-                    <FileText size={20} className="pointer-events-none"/> <span className="hidden sm:inline pointer-events-none">CSV報表</span>
-                  </button>
-                  <button type="button" onClickCapture={(e) => { e.stopPropagation(); exportData(); }} className="flex items-center gap-2 px-4 py-2.5 md:px-5 md:py-3 text-slate-600 hover:bg-slate-100 hover:text-blue-500 rounded-xl text-sm font-bold transition-colors" title="匯出完整備份">
-                    <Download size={20} className="pointer-events-none"/> <span className="hidden sm:inline pointer-events-none">匯出</span>
-                  </button>
-                  <label className="flex items-center gap-2 px-4 py-2.5 md:px-5 md:py-3 text-slate-600 hover:bg-slate-100 hover:text-emerald-500 rounded-xl text-sm font-bold transition-colors cursor-pointer m-0 relative overflow-hidden" title="還原備份">
-                    <Upload size={20} className="pointer-events-none"/> <span className="hidden sm:inline pointer-events-none">匯入</span>
-                    <input type="file" className="absolute top-0 left-0 w-full h-full opacity-0 cursor-pointer" accept=".json" onChange={(e) => { e.stopPropagation(); handleFileUpload(e); }}/>
-                  </label>
-                  <button type="button" onClickCapture={(e) => { e.stopPropagation(); setIsSettingsOpen(true); }} className="flex items-center gap-2 ml-1 px-5 py-2.5 md:px-6 md:py-3 bg-slate-100 text-slate-700 hover:bg-pink-100 hover:text-pink-600 rounded-xl text-sm font-black transition-colors border border-slate-200 shadow-sm">
-                    <Settings size={20} className="pointer-events-none"/> <span className="pointer-events-none">設定</span>
-                  </button>
+                <!-- 工具按鈕 -->
+                <button id="btn-open-reset" type="button" class="flex items-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2.5 text-slate-600 hover:bg-slate-100 hover:text-pink-500 rounded-xl text-xs sm:text-sm font-bold transition-colors" title="重置今日打卡狀態">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                    <span class="hidden sm:inline pointer-events-none">重置</span>
+                </button>
+                <button id="btn-export-csv" type="button" class="flex items-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2.5 text-slate-600 hover:bg-slate-100 hover:text-green-600 rounded-xl text-xs sm:text-sm font-bold transition-colors" title="匯出今日 CSV 報表">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/><line x1="10" x2="8" y1="9" y2="9"/></svg>
+                    <span class="hidden sm:inline pointer-events-none">CSV報表</span>
+                </button>
+                <button id="btn-export-json" type="button" class="flex items-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2.5 text-slate-600 hover:bg-slate-100 hover:text-blue-500 rounded-xl text-xs sm:text-sm font-bold transition-colors" title="匯出完整 JSON 備份">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                    <span class="hidden sm:inline pointer-events-none">匯出</span>
+                </button>
+                <label class="flex items-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2.5 text-slate-600 hover:bg-slate-100 hover:text-emerald-500 rounded-xl text-xs sm:text-sm font-bold transition-colors cursor-pointer m-0 relative overflow-hidden" title="從 JSON 備份還原資料">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                    <span class="hidden sm:inline pointer-events-none">匯入</span>
+                    <input id="input-import-json" type="file" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer" accept=".json,application/json" aria-label="匯入 JSON 備份檔">
+                </label>
+                <button id="btn-open-settings" type="button" class="flex items-center gap-1.5 px-3.5 py-2 sm:px-5 sm:py-2.5 bg-slate-100 text-slate-700 hover:bg-pink-100 hover:text-pink-600 rounded-xl text-xs sm:text-sm font-black transition-colors border border-slate-200 shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                    <span class="pointer-events-none">設定</span>
+                </button>
+            </div>
+        </header>
+
+        <main id="main-workspace" class="flex-1 flex flex-col lg:flex-row min-h-[520px] p-2.5 sm:p-3 gap-3 lg:gap-2 relative main-bg-pattern z-10" style="--left-pane-width: 45%; --right-pane-width: 55%;">
+            <!-- 左側（或上方）：學生打卡區 -->
+            <section id="pane-checkin" class="flex flex-col bg-white rounded-3xl shadow-md border-2 border-white overflow-hidden relative w-full min-h-0 lg:min-h-[460px] lg:h-[calc(100dvh-152px)]">
+                <!-- 裝飾星星 -->
+                <div class="absolute top-4 left-4 opacity-5 pointer-events-none rotate-12" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 24 24" fill="currentColor" class="text-pink-400"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
                 </div>
-              </header>
+                <div class="absolute bottom-4 right-4 opacity-5 pointer-events-none -rotate-12" aria-hidden="true">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="60" height="60" viewBox="0 0 24 24" fill="currentColor" class="text-blue-400"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </div>
 
-              <main className="flex-1 flex min-h-[450px] overflow-hidden p-3 gap-2 relative bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] bg-black/5 z-10">
-                {(settings.viewMode === 'both' || settings.viewMode === 'checkin') && (
-                  <section style={{ width: settings.viewMode === 'checkin' ? '100%' : `${leftPaneWidth}%` }} className="flex flex-col bg-white rounded-3xl shadow-md border-2 border-white overflow-hidden relative">
-                    <div className="absolute top-4 left-4 opacity-5 pointer-events-none rotate-12"><Star size={40} className="text-pink-400 fill-current"/></div>
-                    <div className="absolute bottom-4 right-4 opacity-5 pointer-events-none -rotate-12"><Star size={60} className="text-blue-400 fill-current"/></div>
+                <!-- 時鐘與統計區塊 -->
+                <div class="pt-3 pb-1.5 flex flex-col items-center shrink-0 z-10 px-2">
+                    <button id="clock-button" type="button" title="點擊切換時鐘樣式" class="cursor-pointer transition-all active:scale-95">
+                        <div id="clock-text" class="text-3xl sm:text-4xl md:text-5xl font-bold">00:00:00</div>
+                    </button>
 
-                    <div className="pt-4 pb-2 flex flex-col items-center shrink-0 z-10">
-                      <ClockDisplay clockStyleIndex={settings.clockStyle} onClick={() => setSettings({...settings, clockStyle: ((settings.clockStyle || 0) + 1) % 5})} />
-                      <div className="mt-4 flex flex-wrap justify-center gap-2 md:gap-3 px-2 w-full overflow-x-auto custom-scrollbar pb-2">
-                        <div className="flex items-baseline gap-2 px-4 py-1.5 md:px-6 md:py-1.5 rounded-full border border-blue-200 bg-blue-50/80 text-blue-600 shadow-sm min-w-[80px] md:min-w-[100px] justify-center transition-all hover:bg-blue-100 shrink-0"><span className="text-[10px] md:text-xs font-bold opacity-80 pointer-events-none">應到:</span><span className="text-lg md:text-xl font-black pointer-events-none">{stats.total}</span></div>
-                        <div className="flex items-baseline gap-2 px-4 py-1.5 md:px-6 md:py-1.5 rounded-full border border-emerald-200 bg-emerald-50/80 text-emerald-600 shadow-sm min-w-[80px] md:min-w-[100px] justify-center transition-all hover:bg-emerald-100 shrink-0"><span className="text-[10px] md:text-xs font-bold opacity-80 pointer-events-none">已到:</span><span className="text-lg md:text-xl font-black pointer-events-none">{stats.present}</span></div>
-                        <div className="flex items-baseline gap-2 px-4 py-1.5 md:px-6 md:py-1.5 rounded-full border border-red-200 bg-red-50/80 text-red-600 shadow-sm min-w-[80px] md:min-w-[100px] justify-center transition-all hover:bg-red-100 shrink-0"><span className="text-[10px] md:text-xs font-bold opacity-80 pointer-events-none">遲到:</span><span className="text-lg md:text-xl font-black pointer-events-none">{stats.late}</span></div>
-                        <div className="flex items-baseline gap-2 px-4 py-1.5 md:px-6 md:py-1.5 rounded-full border border-amber-300 bg-amber-50/80 text-amber-700 shadow-sm min-w-[80px] md:min-w-[100px] justify-center transition-all hover:bg-amber-100 shrink-0"><span className="text-[10px] md:text-xs font-bold opacity-80 pointer-events-none">未到:</span><span className="text-lg md:text-xl font-black pointer-events-none">{stats.absent}</span></div>
-                        <div className="flex items-baseline gap-2 px-4 py-1.5 md:px-6 md:py-1.5 rounded-full border border-purple-200 bg-purple-50/80 text-purple-600 shadow-sm min-w-[80px] md:min-w-[100px] justify-center transition-all hover:bg-purple-100 shrink-0"><span className="text-[10px] md:text-xs font-bold opacity-80 pointer-events-none">請假:</span><span className="text-lg md:text-xl font-black pointer-events-none">{stats.leave}</span></div>
-                        <div className="flex items-baseline gap-2 px-4 py-1.5 md:px-6 md:py-1.5 rounded-full border border-cyan-200 bg-cyan-50/80 text-cyan-600 shadow-sm min-w-[80px] md:min-w-[100px] justify-center transition-all hover:bg-cyan-100 shrink-0"><span className="text-[10px] md:text-xs font-bold opacity-80 pointer-events-none">社團:</span><span className="text-lg md:text-xl font-black pointer-events-none">{stats.club}</span></div>
-                      </div>
+                    <!-- 出缺席統計膠囊（自動換行顯示，避免內部滾軸） -->
+                    <div id="stats-bar" class="mt-2 sm:mt-2.5 flex flex-wrap justify-center gap-1.5 sm:gap-2 px-1 w-full">
+                        <!-- 由 JS 動態更新 -->
                     </div>
+                </div>
 
-                    <div className="flex-1 p-2 md:p-4 z-10 flex flex-col overflow-hidden">
-                      <div className="overflow-y-auto custom-scrollbar h-full w-full pr-1">
-                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 md:gap-2.5 w-full min-h-full" style={{ gridAutoRows: 'minmax(80px, 1fr)' }}>
-                          {students.map(s => {
-                            if (s.type === 'empty') return <div key={s.id} className="flex items-center justify-center rounded-2xl bg-slate-50 text-slate-200 font-black text-xl border-2 border-dashed border-slate-100 w-full h-full min-h-[80px] pointer-events-none">{s.id}</div>;
-                            
-                            const isNormal = s.type === 'normal';
-                            const isLeave = s.type === 'leave';
-                            const isClub = s.type === 'club';
-                            const isAbsent = s.status === 'absent';
-                            const isLate = s.status === 'late';
-
-                            return (
-                              <button key={s.id} type="button" onClickCapture={(e) => { e.stopPropagation(); if (isNormal && isAbsent) handleCheckIn(s.id); }} className={`relative flex flex-col items-center justify-center rounded-2xl border-2 transition-all duration-300 shadow-sm group w-full h-full min-h-[80px] overflow-hidden ${isAbsent && isNormal ? 'bg-white border-slate-200 text-slate-600 hover:border-pink-300 hover:bg-pink-50 hover:-translate-y-0.5 cursor-pointer' : 'cursor-default'} ${s.status === 'on-time' ? 'bg-emerald-50 border-emerald-400 text-emerald-800' : ''} ${isLate ? 'bg-red-50 border-red-300 text-red-700' : ''} ${isLeave ? 'bg-orange-50 border-orange-300 text-orange-700 opacity-90' : ''} ${isClub ? 'bg-purple-50 border-purple-300 text-purple-700 opacity-90' : ''}`}>
-                                <span className="text-lg md:text-2xl lg:text-3xl font-black mb-0.5 opacity-100 pointer-events-none">{s.id}</span>
-                                {s.name && <span className="text-[11px] sm:text-[13px] md:text-[16px] font-black mb-0.5 truncate w-full px-1 leading-tight text-center tracking-wider pointer-events-none">{s.name}</span>}
-                                <span className={`text-[9px] md:text-[11px] font-black px-1.5 md:px-2 py-0.5 rounded-full tracking-wide shrink-0 pointer-events-none ${isAbsent ? 'bg-slate-100 text-slate-400' : 'bg-white/80 shadow-sm'}`}>{isLeave ? '請假' : isClub ? '社團' : (s.arrivalTime || '未到')}</span>
-                              </button>
-                            );
-                          })}
+                <!-- 學生打卡格線區（無滾軸，依視窗空間自動排版完整呈現所有號碼） -->
+                <div class="flex-1 min-h-0 p-2 sm:p-3 z-10 flex flex-col">
+                    <div id="student-grid-wrapper" class="flex-1 min-h-0 w-full">
+                        <div id="student-grid" class="grid w-full">
+                            <!-- 由 JS 動態渲染與計算最適欄列 -->
                         </div>
-                      </div>
                     </div>
-                  </section>
-                )}
+                </div>
+            </section>
 
-                {settings.viewMode === 'both' && (
-                  <div className="w-4 flex items-center justify-center cursor-col-resize group z-20 touch-none" onMouseDown={() => setIsDraggingH(true)} onTouchStart={() => setIsDraggingH(true)}>
-                    <div className={`h-24 w-2 rounded-full transition-colors ${isDraggingH ? 'bg-pink-400' : 'bg-pink-200 group-hover:bg-pink-300 shadow-sm'}`} />
-                  </div>
-                )}
+            <!-- 桌面版左右分割粉紅色拖曳條 -->
+            <div id="divider-horizontal" class="hidden lg:flex w-4 items-center justify-center cursor-col-resize group z-20 shrink-0 select-none touch-none rounded-full hover:bg-pink-100/60 transition-colors" title="按住左右拖曳調整視窗寬度" role="separator" aria-orientation="vertical">
+                <div id="divider-horizontal-bar" class="h-24 w-2 rounded-full bg-pink-300 group-hover:bg-pink-500 shadow-sm transition-all"></div>
+            </div>
 
-                {(settings.viewMode === 'both' || settings.viewMode === 'blackboard') && (
-                  <section id="right-pane-container" style={{ width: settings.viewMode === 'blackboard' ? '100%' : `${100 - leftPaneWidth}%` }} className="flex flex-col relative">
-                    <div className="flex-1 bg-[#2b3a2f] rounded-3xl shadow-2xl border-[16px] border-[#7d5030] relative overflow-hidden flex flex-col box-border">
-                      <div className="absolute inset-0 opacity-20 pointer-events-none mix-blend-screen bg-[url('https://www.transparenttextures.com/patterns/stardust.png')]"></div>
-                      
-                      <div className="px-6 pt-5 pb-2 flex flex-col xl:flex-row xl:items-center justify-between gap-4 z-10 shrink-0">
-                        <div className="flex flex-wrap items-center gap-4">
-                          <h2 className="text-2xl md:text-3xl font-black text-white flex items-center gap-2 drop-shadow-md tracking-wider"><Star className="text-[#ffd54f] fill-current w-7 h-7 md:w-8 md:h-8 pointer-events-none" /> 今日聯絡簿</h2>
-                          <div className="flex items-center bg-black/20 rounded-full p-1 border border-white/10 shadow-inner ml-2">
-                            <button type="button" onClickCapture={(e) => { e.stopPropagation(); setViewDate(new Date(viewDate.getTime() - 86400000)); }} className="px-4 py-2 md:px-5 md:py-2.5 rounded-full hover:bg-white/20 text-white/90 text-sm md:text-base font-bold transition-colors">前一天</button>
-                            <div className="text-[#ffd54f] font-black text-lg md:text-xl px-2 drop-shadow-md tracking-wide pointer-events-none">{viewDate.getMonth() + 1}月{viewDate.getDate()}日 (星期{getWeekdayString(viewDate)})</div>
-                            <button type="button" onClickCapture={(e) => { e.stopPropagation(); setViewDate(new Date(viewDate.getTime() + 86400000)); }} className="px-4 py-2 md:px-5 md:py-2.5 rounded-full hover:bg-white/20 text-white/90 text-sm md:text-base font-bold transition-colors">後一天</button>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2 md:gap-3">
-                          <div className="flex items-center bg-white/10 rounded-lg border border-white/20 overflow-hidden shadow-sm shrink-0">
-                             <button type="button" onClickCapture={(e) => { e.stopPropagation(); setSettings({...settings, cbFontSize: Math.max(16, (settings.cbFontSize || 32) - 2)}); }} className="px-3 py-2 md:px-4 md:py-2.5 text-white/90 font-bold hover:bg-white/20 transition-colors">A-</button>
-                             <span className="px-2 text-white/90 font-mono text-sm pointer-events-none">{settings.cbFontSize || 32}</span>
-                             <button type="button" onClickCapture={(e) => { e.stopPropagation(); setSettings({...settings, cbFontSize: (settings.cbFontSize || 32) + 2}); }} className="px-3 py-2 md:px-4 md:py-2.5 text-white/90 font-bold hover:bg-white/20 transition-colors">A+</button>
-                          </div>
-                          <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 max-w-full">
-                            <button type="button" onClickCapture={(e) => { e.stopPropagation(); setSettings({...settings, showListNumber: !settings.showListNumber}); }} className={`px-3 py-2 md:px-4 md:py-2.5 rounded-lg border text-sm md:text-base font-bold transition-colors shadow-sm shrink-0 ${settings.showListNumber ? 'bg-white/20 border-white/40 text-white' : 'border-white/20 text-white/60 hover:bg-white/10'}`}>序號</button>
-                            <button type="button" onClickCapture={(e) => { e.stopPropagation(); setSettings({...settings, showTasks: !settings.showTasks}); }} className={`px-3 py-2 md:px-4 md:py-2.5 rounded-lg border text-sm md:text-base font-bold transition-colors shadow-sm shrink-0 ${settings.showTasks ? 'bg-white/20 border-white/40 text-white' : 'border-white/20 text-white/60 hover:bg-white/10'}`}>任務</button>
-                            <button type="button" onClickCapture={(e) => { e.stopPropagation(); setSettings({...settings, cbDirection: settings.cbDirection==='horizontal'?'vertical':'horizontal'}); }} className={`px-3 py-2 md:px-4 md:py-2.5 rounded-lg border text-sm md:text-base font-bold transition-colors shadow-sm shrink-0 ${settings.cbDirection==='vertical' ? 'bg-white/20 border-white/40 text-white' : 'border-white/20 text-white/60 hover:bg-white/10'}`}>{settings.cbDirection==='vertical' ? '直式' : '橫式'}</button>
-                            <button type="button" onClickCapture={(e) => { e.stopPropagation(); setIsEditing(!isEditing); }} className={`px-4 py-2 md:px-5 md:py-2.5 rounded-lg text-sm md:text-base font-black transition-all shadow-md ml-1 shrink-0 ${isEditing ? 'bg-[#ffd54f] text-[#6b4423]' : 'bg-[#ffd54f]/90 hover:bg-[#ffd54f] text-[#6b4423]'}`}>{isEditing ? '完成' : '編輯'}</button>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="mx-8 border-b-2 border-solid rounded-full border-white/20 my-1 z-10 shrink-0 pointer-events-none"></div>
-
-                      <div id="content-area-container" className={`flex-1 flex overflow-hidden z-10 relative ${settings.cbDirection === 'vertical' ? 'flex-row-reverse' : 'flex-col'}`}>
-                        <div className={`flex-1 overflow-auto custom-scrollbar relative ${settings.cbDirection === 'vertical' ? 'px-8 py-4' : 'px-10 py-4'}`}>
-                          {isEditing ? (
-                            <textarea className={`w-full h-full bg-black/20 rounded-xl p-4 resize-none outline-none text-[#f8f9fa] placeholder-white/30 text-xl border border-white/10 ${settings.cbFont === 'zhuyinOnly' ? 'font-sans' : getFontClass()}`} style={{ writingMode: settings.cbDirection === 'vertical' ? 'vertical-rl' : 'horizontal-tb', letterSpacing: settings.cbFont === 'bopomofo' ? '0.1em' : '0.05em' }} value={contactBookData[currentViewDateKey] || ''} onChange={(e) => setContactBookData({...contactBookData, [currentViewDateKey]: e.target.value})} placeholder="請輸入聯絡簿內容，每行一項。&#10;儲存後會自動加上黃色圓圈序號喔！" spellCheck="false" />
-                          ) : (
-                            <div className={`text-[#f8f9fa] w-full h-full ${getFontClass()}`} style={{ fontSize: `${settings.cbFontSize || 32}px`, writingMode: settings.cbDirection === 'vertical' ? 'vertical-rl' : 'horizontal-tb', lineHeight: (settings.cbDirection === 'vertical' && settings.cbFont === 'bopomofo') ? 2.5 : 1.8, textShadow: '1px 1px 2px rgba(0,0,0,0.5)', ...(settings.cbDirection === 'horizontal' ? { display: 'grid', gridTemplateRows: 'repeat(4, auto)', gridAutoFlow: 'column', columnGap: '4rem', rowGap: '1.5rem', alignContent: 'start' } : {}) }}>
-                              {cbItems.map((item, index) => (
-                                <div key={index} className={`flex break-inside-avoid ${settings.cbDirection === 'vertical' ? 'items-center ml-10 mb-0' : 'items-center gap-3'}`}>
-                                  {settings.showListNumber && <div className="shrink-0 rounded-full bg-[#ffd54f] text-[#2b3a2f] flex items-center justify-center font-black shadow-sm font-sans pointer-events-none" style={{ width: `${(settings.cbFontSize || 32) * 1.2}px`, height: `${(settings.cbFontSize || 32) * 1.2}px`, fontSize: `${(settings.cbFontSize || 32) * 0.7}px`, marginTop: '0', marginBottom: settings.cbDirection === 'vertical' ? '0.5em' : '0', writingMode: 'horizontal-tb', letterSpacing: 'normal' }}>{index + 1}</div>}
-                                  <div className="leading-snug pointer-events-none" style={{ letterSpacing: settings.cbFont === 'bopomofo' ? '0.1em' : '0.05em' }}>{renderText(item)}</div>
-                                </div>
-                              ))}
-                              {cbItems.length === 0 && <div className="text-white/30 italic text-xl pointer-events-none">目前沒有聯絡簿內容...</div>}
+            <!-- 右側（或下方）：數位聯絡簿黑板（手機與平板提供明確高度以確保任務百分比與安全邊界精準生效） -->
+            <section id="pane-blackboard" class="flex flex-col relative w-full h-[640px] sm:h-[680px] min-h-[520px] lg:min-h-[460px] lg:h-[calc(100dvh-152px)]">
+                <div class="flex-1 blackboard-surface rounded-3xl shadow-2xl border-[10px] sm:border-[14px] md:border-[16px] border-[#7d5030] relative overflow-hidden flex flex-col box-border">
+                    <!-- 黑板頂部工具列 -->
+                    <div class="px-3 sm:px-5 pt-4 pb-2 flex flex-col xl:flex-row xl:items-center justify-between gap-3 z-10 shrink-0">
+                        <!-- 標題與日期切換 -->
+                        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+                            <h2 class="text-xl sm:text-2xl md:text-3xl font-black text-white flex items-center gap-1.5 drop-shadow-md tracking-wider shrink-0">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="currentColor" class="text-[#ffd54f]" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                                今日聯絡簿
+                            </h2>
+                            <div class="flex items-center bg-black/25 rounded-full p-1 border border-white/15 shadow-inner">
+                                <button id="btn-prev-day" type="button" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-full hover:bg-white/20 text-white/90 text-xs sm:text-sm font-bold transition-colors">前一天</button>
+                                <button id="btn-today-date" type="button" title="點擊回到今天" class="text-[#ffd54f] font-black text-sm sm:text-base md:text-lg px-2 sm:px-3 drop-shadow-md tracking-wide hover:underline"></button>
+                                <button id="btn-next-day" type="button" class="px-3 py-1.5 sm:px-4 sm:py-2 rounded-full hover:bg-white/20 text-white/90 text-xs sm:text-sm font-bold transition-colors">後一天</button>
                             </div>
-                          )}
                         </div>
 
-                        {settings.showTasks && (
-                          <div className={`${settings.cbDirection === 'vertical' ? 'w-6 h-full cursor-col-resize flex flex-col' : 'w-full h-6 cursor-row-resize flex flex-row'} justify-center items-center group z-30 shrink-0 touch-none ${settings.cbDirection === 'horizontal' ? 'mt-2' : ''}`} onMouseDown={(e) => { e.preventDefault(); if (settings.cbDirection === 'vertical') setIsDraggingTaskW(true); else setIsDraggingV(true); }} onTouchStart={(e) => { if (settings.cbDirection === 'vertical') setIsDraggingTaskW(true); else setIsDraggingV(true); }} title={settings.cbDirection === 'vertical' ? "按住拖曳調整任務區寬度" : "按住拖曳調整任務區高度"}>
-                            <div className={`${settings.cbDirection === 'vertical' ? 'border-l-[4px] h-1/2' : 'border-b-[4px] w-1/2'} border-solid rounded-full transition-colors ${ (settings.cbDirection === 'vertical' ? isDraggingTaskW : isDraggingV) ? 'border-[#ffd54f]' : 'border-white/20 group-hover:border-[#ffd54f]/60'}`}></div>
-                          </div>
-                        )}
+                        <!-- 字體大小與排版工具按鈕 -->
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div class="flex items-center bg-white/10 rounded-lg border border-white/20 overflow-hidden shadow-sm shrink-0">
+                                <button id="btn-font-minus" type="button" class="px-3 py-1.5 sm:px-3.5 sm:py-2 text-white/90 font-bold hover:bg-white/20 transition-colors text-sm" title="縮小聯絡簿字體">A-</button>
+                                <span id="label-font-size" class="px-2 text-white/90 font-mono text-xs sm:text-sm">32</span>
+                                <button id="btn-font-plus" type="button" class="px-3 py-1.5 sm:px-3.5 sm:py-2 text-white/90 font-bold hover:bg-white/20 transition-colors text-sm" title="放大聯絡簿字體">A+</button>
+                            </div>
+                            <div class="flex items-center gap-1.5 overflow-x-auto blackboard-scrollbar pb-0.5 max-w-full">
+                                <button id="btn-toggle-num" type="button" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg border text-xs sm:text-sm font-bold transition-colors shadow-sm shrink-0">序號</button>
+                                <button id="btn-toggle-task" type="button" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg border text-xs sm:text-sm font-bold transition-colors shadow-sm shrink-0">任務</button>
+                                <button id="btn-toggle-dir" type="button" class="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg border text-xs sm:text-sm font-bold transition-colors shadow-sm shrink-0">橫式</button>
+                                <button id="btn-toggle-edit" type="button" class="px-4 py-1.5 sm:px-5 sm:py-2 rounded-lg text-xs sm:text-sm font-black transition-all shadow-md shrink-0 bg-[#ffd54f]/90 hover:bg-[#ffd54f] text-[#6b4423]">編輯</button>
+                            </div>
+                        </div>
+                    </div>
 
-                        {settings.showTasks && (
-                          <div className={`flex flex-col relative shrink-0 transition-all duration-75 ${settings.cbDirection === 'vertical' ? 'pl-8 pr-2 pt-4 pb-10' : 'px-10 pb-10'}`} style={settings.cbDirection === 'vertical' ? { width: `${taskWidth}%`, height: '100%' } : { height: `${taskHeight}%` }}>
-                             <div className="inline-flex items-center bg-[#b89947] text-[#fff8e1] px-3 py-1 rounded-md text-sm font-bold mb-4 shadow-sm w-fit gap-1 border border-[#ffd54f]/30 shrink-0 font-sans whitespace-nowrap pointer-events-none"><Star size={14} className="fill-current text-[#ffd54f]"/> 早自習任務 <span className="opacity-80 ml-1">({settings.taskEndTime} 前)</span></div>
-                             {isEditing ? (
-                                <textarea className={`w-full h-full bg-black/20 rounded-xl p-3 resize-none outline-none text-[#f8f9fa] placeholder-white/30 border border-white/10 custom-scrollbar ${settings.cbFont === 'zhuyinOnly' ? 'font-sans' : getFontClass()}`} style={{ letterSpacing: settings.cbFont === 'bopomofo' ? '0.1em' : '0.05em', writingMode: settings.cbDirection === 'vertical' ? 'vertical-rl' : 'horizontal-tb', fontSize: `${settings.cbFontSize || 32}px` }} value={taskData[currentViewDateKey] || ''} onChange={(e) => setTaskData({...taskData, [currentViewDateKey]: e.target.value})} placeholder="請輸入任務，每行一項" spellCheck="false" />
-                             ) : (
-                                <div className={`text-white/90 w-full h-full overflow-auto custom-scrollbar ${getFontClass()}`} style={{ fontSize: `${settings.cbFontSize || 32}px`, textShadow: '1px 1px 2px rgba(0,0,0,0.5)', writingMode: settings.cbDirection === 'vertical' ? 'vertical-rl' : 'horizontal-tb', lineHeight: (settings.cbDirection === 'vertical' && settings.cbFont === 'bopomofo') ? 2.5 : 1.8, ...(settings.cbDirection === 'horizontal' ? { display: 'flex', flexWrap: 'wrap', columnGap: '2rem', rowGap: '1rem', alignContent: 'start' } : {}) }}>
-                                  {taskItems.map((item, index) => (
-                                     <div key={index} className={`flex break-inside-avoid ${settings.cbDirection === 'vertical' ? 'items-center ml-8 mb-0' : 'items-center gap-2'}`}>
-                                       <div className="w-5 h-5 border-[3px] border-[#ffd54f] rounded-sm shrink-0 pointer-events-none" style={{ marginTop: '0', marginBottom: settings.cbDirection === 'vertical' ? '0.5rem' : '0' }}></div>
-                                       <span className="leading-snug pointer-events-none" style={{ letterSpacing: settings.cbFont === 'bopomofo' ? '0.1em' : '0.05em' }}>{renderText(item)}</span>
-                                     </div>
-                                  ))}
-                                  {taskItems.length === 0 && <div className="text-white/30 italic text-sm font-sans pointer-events-none">目前沒有設定早自習任務...</div>}
+                    <!-- 分隔粉筆線 -->
+                    <div class="mx-4 sm:mx-8 border-b-2 border-solid rounded-full border-white/20 my-1 z-10 shrink-0 pointer-events-none"></div>
+
+                    <!-- 黑板內容區（聯絡簿＋早自習任務） -->
+                    <div id="content-area-container" class="flex-1 flex flex-col overflow-hidden z-10 relative pb-6">
+                        <!-- 聯絡簿主內容 -->
+                        <div id="cb-wrapper" class="flex-1 min-h-0 min-w-0 overflow-auto blackboard-scrollbar relative px-5 sm:px-8 py-4">
+                            <div id="cb-display" class="text-[#f8f9fa] w-full min-h-full"></div>
+                            <textarea id="cb-editor" class="hidden w-full h-full min-h-[200px] bg-black/25 rounded-xl p-4 resize-none outline-none text-[#f8f9fa] placeholder-white/40 text-xl border border-white/15 blackboard-scrollbar" placeholder="請輸入聯絡簿內容，每行一項。&#10;儲存後會自動加上黃色圓圈序號喔！" spellcheck="false"></textarea>
+                        </div>
+
+                        <!-- 聯絡簿與任務之間的防覆蓋拖曳條 -->
+                        <div id="divider-task" class="relative w-full h-5 cursor-row-resize flex flex-row justify-center items-center group z-30 shrink-0 select-none touch-none" title="按住拖曳調整任務區大小" role="separator" aria-orientation="horizontal">
+                            <div id="divider-task-bar" class="border-b-[4px] w-1/2 border-solid rounded-full border-white/25 group-hover:border-[#ffd54f]/70 transition-colors"></div>
+                            <span id="divider-safe-hint" class="hidden pointer-events-none absolute px-2.5 py-0.5 rounded-full bg-amber-400 text-[#2b3a2f] text-[11px] font-black shadow-md whitespace-nowrap z-40">🛡️ 已達安全邊界</span>
+                        </div>
+
+                        <!-- 早自習任務區 -->
+                        <div id="task-wrapper" class="flex flex-col relative shrink-0 px-5 sm:px-8 pb-4 overflow-hidden" style="height: 30%;">
+                            <div id="task-header-badge" class="inline-flex items-center bg-[#b89947] text-[#fff8e1] px-3 py-1 rounded-md text-xs sm:text-sm font-bold mb-3 shadow-sm w-fit gap-1 border border-[#ffd54f]/30 shrink-0 font-sans whitespace-nowrap pointer-events-none">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" class="text-[#ffd54f]" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                                早自習任務 <span id="label-task-end-time" class="opacity-85 ml-1">(08:30 前)</span>
+                            </div>
+                            <div id="task-display" class="text-white/90 w-full flex-1 min-h-0 min-w-0 overflow-auto blackboard-scrollbar"></div>
+                            <textarea id="task-editor" class="hidden w-full flex-1 min-h-0 min-w-0 bg-black/25 rounded-xl p-3 resize-none outline-none text-[#f8f9fa] placeholder-white/40 border border-white/15 blackboard-scrollbar" placeholder="請輸入早自習任務，每行一項" spellcheck="false"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- 黑板底部板擦溝與粉筆裝飾 -->
+                    <div class="absolute bottom-0 left-0 right-0 h-6 bg-[#4a3018] border-t-[3px] border-[#3a2010] flex items-end px-8 sm:px-12 pb-1 gap-6 z-20 shadow-[inset_0_4px_6px_rgba(0,0,0,0.4)] pointer-events-none" aria-hidden="true">
+                        <div class="w-12 h-2 bg-white rounded-full shadow-sm opacity-90 rotate-1"></div>
+                        <div class="w-8 h-2 bg-pink-300 rounded-full shadow-sm opacity-90 -rotate-2"></div>
+                        <div class="w-10 h-2 bg-sky-300 rounded-full shadow-sm opacity-90 rotate-1"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- 頁尾版權 -->
+        <footer class="relative z-10 shrink-0 text-center py-2 bg-[#f3f4f6] text-xs sm:text-sm font-bold text-slate-400">
+            © 2026 鄭念慈 版權所有
+        </footer>
+
+        <!-- 設定中心彈窗 -->
+        <div id="modal-settings" role="dialog" aria-modal="true" aria-labelledby="modal-settings-title" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-[99999] p-3 sm:p-4">
+            <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90dvh]">
+                <div class="p-4 sm:p-5 border-b flex items-center justify-between shrink-0 bg-slate-50">
+                    <h3 id="modal-settings-title" class="text-lg sm:text-xl font-black text-slate-800 flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-pink-500" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                        設定中心
+                    </h3>
+                    <button id="btn-close-settings" type="button" class="p-2.5 hover:bg-slate-200 rounded-full text-slate-400 transition-colors" aria-label="關閉設定">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+                    </button>
+                </div>
+
+                <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6 sm:space-y-8 custom-scrollbar">
+                    <!-- 時間設定 -->
+                    <section>
+                        <h4 class="text-sm md:text-base font-bold text-slate-400 mb-3 border-b border-slate-100 pb-2">⏱️ 時間設定</h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                <label for="set-ideal-time" class="block text-sm font-bold text-slate-500 mb-1">⏰ 遲到時間（超過此分鐘算遲到）</label>
+                                <input id="set-ideal-time" type="time" class="w-full p-2.5 border border-slate-200 rounded-lg text-base bg-white font-mono focus:ring-2 focus:ring-pink-300 outline-none">
+                            </div>
+                            <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                                <label for="set-task-end-time" class="block text-sm font-bold text-slate-500 mb-1">⏳ 任務完成時間</label>
+                                <input id="set-task-end-time" type="time" class="w-full p-2.5 border border-slate-200 rounded-lg text-base bg-white font-mono focus:ring-2 focus:ring-pink-300 outline-none">
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- 學生名單設定 -->
+                    <section>
+                        <h4 class="text-sm md:text-base font-bold text-slate-400 mb-3 border-b border-slate-100 pb-2">👥 打卡學生名單設定</h4>
+
+                        <div class="mb-4 bg-slate-50 p-4 rounded-xl border border-slate-200 shadow-sm relative overflow-hidden">
+                            <div class="absolute top-0 left-0 w-1 h-full bg-pink-400"></div>
+                            <h5 class="font-bold text-slate-700 text-sm md:text-base mb-3 flex items-center flex-wrap gap-2">
+                                方式 A：僅使用數字座號
+                                <span class="text-[11px] text-pink-600 bg-pink-100 px-2 py-0.5 rounded-full font-black">優先使用</span>
+                            </h5>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                <div>
+                                    <label for="set-total-students" class="block text-xs sm:text-sm font-bold text-slate-500 mb-1">總人數:</label>
+                                    <input id="set-total-students" type="number" min="1" max="100" class="w-full p-2.5 border border-slate-200 rounded-lg text-base bg-white focus:ring-2 focus:ring-pink-300 outline-none">
                                 </div>
-                             )}
-                          </div>
-                        )}
-                      </div>
-                      <div className="absolute bottom-0 left-0 right-0 h-6 bg-[#4a3018] border-t-[3px] border-[#3a2010] flex items-end px-12 pb-1 gap-6 z-20 shadow-[inset_0_4px_6px_rgba(0,0,0,0.4)] pointer-events-none"><div className="w-12 h-2 bg-white rounded-full shadow-sm opacity-90 rotate-1"></div><div className="w-8 h-2 bg-pink-300 rounded-full shadow-sm opacity-90 -rotate-2"></div><div className="w-10 h-2 bg-sky-300 rounded-full shadow-sm opacity-90 rotate-1"></div></div>
-                    </div>
-                  </section>
-                )}
-              </main>
+                                <div>
+                                    <label for="set-empty-ids" class="block text-xs sm:text-sm font-bold text-slate-500 mb-1">空號 (逗號分隔):</label>
+                                    <input id="set-empty-ids" type="text" placeholder="例: 4,14" class="w-full p-2.5 border border-slate-200 rounded-lg text-base bg-white focus:ring-2 focus:ring-pink-300 outline-none">
+                                </div>
+                                <div>
+                                    <label for="set-leave-ids" class="block text-xs sm:text-sm font-bold text-slate-500 mb-1">請假號碼:</label>
+                                    <input id="set-leave-ids" type="text" placeholder="例: 7" class="w-full p-2.5 border border-slate-200 rounded-lg text-base bg-white focus:ring-2 focus:ring-pink-300 outline-none">
+                                </div>
+                                <div>
+                                    <label for="set-club-ids" class="block text-xs sm:text-sm font-bold text-slate-500 mb-1">上社團號碼:</label>
+                                    <input id="set-club-ids" type="text" placeholder="例: 12,15" class="w-full p-2.5 border border-slate-200 rounded-lg text-base bg-white focus:ring-2 focus:ring-pink-300 outline-none">
+                                </div>
+                            </div>
+                        </div>
 
-              <footer className="relative z-10 shrink-0 text-center py-1.5 bg-[#f3f4f6] text-sm font-bold text-slate-400">
-                © 2026 鄭念慈 版權所有
-              </footer>
+                        <!-- 強制解鎖單一學生 -->
+                        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 bg-rose-50 p-4 rounded-xl border border-rose-100 shadow-sm">
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-rose-500 shrink-0" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                                <label for="input-unlock-id" class="text-sm md:text-base font-bold text-rose-700 shrink-0">強制解鎖:</label>
+                                <input id="input-unlock-id" type="number" min="1" max="100" placeholder="座號" class="w-20 sm:w-24 p-2 border border-rose-200 rounded-lg text-base bg-white text-center focus:outline-none focus:ring-2 focus:ring-rose-300">
+                                <button id="btn-unlock-student" type="button" class="px-4 py-2 bg-rose-500 text-white rounded-lg text-sm md:text-base font-bold hover:bg-rose-600 shadow-sm transition-colors">執行</button>
+                            </div>
+                        </div>
 
-              {isSettingsOpen && (
-                <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-[999999] p-4">
-                  <div className="bg-white rounded-3xl shadow-2xl w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
-                    <div className="p-5 border-b flex items-center justify-between shrink-0 bg-slate-50">
-                      <h3 className="text-xl font-black text-slate-800 flex items-center gap-2"><Settings className="text-pink-500 pointer-events-none"/> 設定中心</h3>
-                      <button type="button" onClickCapture={(e) => { e.stopPropagation(); setIsSettingsOpen(false); }} className="p-3 hover:bg-slate-200 rounded-full text-slate-400 transition-colors"><X size={24} className="pointer-events-none"/></button>
-                    </div>
-                    <div className="flex-1 overflow-y-auto p-6 space-y-8 custom-scrollbar">
-                      <section>
-                        <h4 className="text-sm md:text-base font-bold text-slate-400 mb-3 border-b border-slate-100 pb-2 flex items-center gap-2">⏱️ 時間設定</h4>
-                        <div className="grid grid-cols-2 gap-4">
-                          <div className="bg-slate-50 p-3 rounded-xl border border-slate-100"><label className="block text-sm font-bold text-slate-500 mb-1 flex items-center gap-1">⏰ 遲到時間</label><input type="time" value={settings.idealTime} onChange={(e) => setSettings({...settings, idealTime: e.target.value})} className="w-full p-2 border border-slate-200 rounded-lg text-base bg-white font-mono focus:ring-2 focus:ring-pink-300 outline-none transition-all" /></div>
-                          <div className="bg-slate-50 p-3 rounded-xl border border-slate-100"><label className="block text-sm font-bold text-slate-500 mb-1 flex items-center gap-1">⏳ 任務完成時間</label><input type="time" value={settings.taskEndTime} onChange={(e) => setSettings({...settings, taskEndTime: e.target.value})} className="w-full p-2 border border-slate-200 rounded-lg text-base bg-white font-mono focus:ring-2 focus:ring-pink-300 outline-none transition-all" /></div>
+                        <!-- 方式 B：名單批次匯入 -->
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 shadow-sm relative overflow-hidden">
+                            <div class="absolute top-0 left-0 w-1 h-full bg-blue-400"></div>
+                            <label for="set-bulk-text" class="block font-bold text-slate-700 text-sm md:text-base mb-2">方式 B：匯入學生名單</label>
+                            <textarea id="set-bulk-text" class="w-full h-32 p-3 border border-slate-200 rounded-xl text-base bg-white custom-scrollbar resize-y focus:ring-2 focus:ring-blue-300 outline-none leading-relaxed" placeholder="1,王小明&#10;2,陳小華"></textarea>
                         </div>
-                      </section>
-                      <section>
-                        <h4 className="text-sm md:text-base font-bold text-slate-400 mb-3 border-b border-slate-100 pb-2 flex items-center gap-2">👥 打卡學生名單設定</h4>
-                        <div className="mb-4 bg-slate-50 p-4 rounded-xl border border-slate-200 shadow-sm relative overflow-hidden">
-                          <div className="absolute top-0 left-0 w-1 h-full bg-pink-400"></div><h5 className="font-bold text-slate-700 text-sm md:text-base mb-3 flex items-center">方式 A：僅使用數字座號 <span className="text-[10px] md:text-xs text-pink-600 bg-pink-100 px-2 py-0.5 rounded-full ml-2 font-black tracking-wide">優先使用</span></h5>
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                            <div><label className="block text-sm font-bold text-slate-500 mb-1">總人數:</label><input type="number" min="1" max="100" value={settings.totalStudents} onChange={(e) => setSettings({...settings, totalStudents: parseInt(e.target.value) || 30})} className="w-full p-2 md:p-3 border border-slate-200 rounded-lg text-base bg-white focus:ring-2 focus:ring-pink-300 outline-none" /></div>
-                            <div><label className="block text-sm font-bold text-slate-500 mb-1">空號 (逗號分隔):</label><input type="text" placeholder="例: 4,14" value={settings.emptyIds} onChange={(e) => setSettings({...settings, emptyIds: e.target.value})} className="w-full p-2 md:p-3 border border-slate-200 rounded-lg text-base bg-white focus:ring-2 focus:ring-pink-300 outline-none" /></div>
-                            <div><label className="block text-sm font-bold text-slate-500 mb-1">請假號碼:</label><input type="text" placeholder="例: 7" value={settings.leaveIds} onChange={(e) => setSettings({...settings, leaveIds: e.target.value})} className="w-full p-2 md:p-3 border border-slate-200 rounded-lg text-base bg-white focus:ring-2 focus:ring-pink-300 outline-none" /></div>
-                            <div><label className="block text-sm font-bold text-slate-500 mb-1">上社團號碼:</label><input type="text" placeholder="例: 12,15" value={settings.clubIds} onChange={(e) => setSettings({...settings, clubIds: e.target.value})} className="w-full p-2 md:p-3 border border-slate-200 rounded-lg text-base bg-white focus:ring-2 focus:ring-pink-300 outline-none" /></div>
-                          </div>
+                    </section>
+
+                    <!-- 聯絡簿顯示字體 -->
+                    <section>
+                        <h4 class="text-sm md:text-base font-bold text-slate-400 mb-3 border-b border-slate-100 pb-2">🔤 聯絡簿顯示字體</h4>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5 p-2 bg-slate-50 rounded-xl border border-slate-100">
+                            <label class="cursor-pointer">
+                                <input type="radio" name="cbFont" value="sans" class="peer hidden">
+                                <div class="text-center py-3 h-full flex items-center justify-center rounded-lg text-sm md:text-base font-bold text-slate-500 peer-checked:bg-white peer-checked:text-pink-600 peer-checked:shadow-sm transition-all border border-transparent peer-checked:border-pink-100">黑體(預設)</div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="cbFont" value="kai" class="peer hidden">
+                                <div class="text-center py-3 h-full flex items-center justify-center rounded-lg text-sm md:text-base font-bold text-slate-500 font-kai peer-checked:bg-white peer-checked:text-pink-600 peer-checked:shadow-sm transition-all border border-transparent peer-checked:border-pink-100">標楷體</div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="cbFont" value="bopomofo" class="peer hidden">
+                                <div class="text-center py-2 px-1 h-full flex flex-col items-center justify-center rounded-lg font-bold text-slate-500 font-bopomofo peer-checked:bg-white peer-checked:text-pink-600 peer-checked:shadow-sm transition-all border border-transparent peer-checked:border-pink-100 leading-tight">
+                                    <span class="text-sm md:text-base">含漢字注音</span>
+                                    <span class="text-[10px] md:text-xs font-sans opacity-70 mt-0.5">(三種字型)</span>
+                                </div>
+                            </label>
+                            <label class="cursor-pointer">
+                                <input type="radio" name="cbFont" value="zhuyinOnly" class="peer hidden">
+                                <div class="text-center py-2 px-1 h-full flex flex-col items-center justify-center rounded-lg font-bold text-slate-500 font-zhuyin-only peer-checked:bg-white peer-checked:text-pink-600 peer-checked:shadow-sm transition-all border border-transparent peer-checked:border-pink-100 leading-tight">
+                                    <span class="text-sm md:text-base">僅注音</span>
+                                    <span class="text-[10px] md:text-xs font-sans opacity-70 mt-0.5">(文鼎寬字)</span>
+                                </div>
+                            </label>
                         </div>
-                        <div className="mb-4 flex items-center justify-between bg-rose-50 p-4 rounded-xl border border-rose-100 shadow-sm">
-                          <div className="flex items-center gap-3">
-                            <Unlock className="text-rose-500 shrink-0 pointer-events-none" size={20}/><span className="text-sm md:text-base font-bold text-rose-700 shrink-0">強制解鎖:</span>
-                            <input type="number" placeholder="座號" className="w-20 md:w-24 p-2 border border-rose-200 rounded-lg text-base bg-white text-center focus:outline-none focus:ring-2 focus:ring-rose-300 transition-all" value={unlockId} onChange={(e)=>setUnlockId(e.target.value)}/>
-                            <button type="button" onClickCapture={(e) => { e.stopPropagation(); handleUnlock(); }} className="px-4 py-2 bg-rose-500 text-white rounded-lg text-sm md:text-base font-bold hover:bg-rose-600 shadow-sm transition-colors">執行</button>
-                          </div>
+
+                        <div class="bg-amber-50 p-4 rounded-xl border border-amber-200 text-amber-900 shadow-sm text-sm">
+                            <h6 class="font-black mb-2 flex items-center gap-1.5 text-amber-700">💡 字型安裝說明</h6>
+                            <p class="text-xs sm:text-sm mb-3 font-medium opacity-80 leading-relaxed">為確保聯絡簿的注音排版正確顯示，請先下載並在電腦安裝以下免費字型：</p>
+                            <div class="bg-white/70 rounded-lg p-3 border border-amber-200/50 mb-3 space-y-3">
+                                <div>
+                                    <span class="font-bold text-amber-700 text-xs sm:text-sm px-2 py-1 bg-amber-100 rounded-md">對應：含漢字注音</span>
+                                    <ul class="list-disc ml-6 text-xs sm:text-sm font-bold mt-2 space-y-1 text-amber-800">
+                                        <li>王漢宗中楷體注音</li>
+                                        <li>文鼎中楷注音</li>
+                                        <li>全字庫注音體</li>
+                                    </ul>
+                                </div>
+                                <div class="border-t border-amber-100 pt-3">
+                                    <span class="font-bold text-blue-700 text-xs sm:text-sm px-2 py-1 bg-blue-100 rounded-md">對應：僅注音</span>
+                                    <ul class="list-disc ml-6 text-xs sm:text-sm font-bold mt-2 text-amber-800">
+                                        <li>文鼎注音寬字</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            <!-- 聯絡簿注音字型下載連結 -->
+                            <div class="bg-white rounded-xl p-3.5 border-2 border-amber-300/80 mb-3 shadow-sm">
+                                <div class="text-xs sm:text-sm font-black text-amber-800 mb-2 flex items-center gap-1.5">
+                                    <span>📥 聯絡簿注音字型下載連結：</span>
+                                </div>
+                                <a href="https://drive.google.com/drive/folders/1bGRGZ6hBAkcMB1gGztoMGSxk2cLNcsg8?usp=sharing" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between gap-2 w-full px-3.5 py-2.5 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white rounded-lg text-xs sm:text-sm font-black shadow-sm transition-all active:scale-[0.99]">
+                                    <span class="truncate">前往 Google 雲端硬碟下載注音字型</span>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="shrink-0" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
+                                </a>
+                                <a href="https://drive.google.com/drive/folders/1bGRGZ6hBAkcMB1gGztoMGSxk2cLNcsg8?usp=sharing" target="_blank" rel="noopener noreferrer" class="block mt-2 text-[11px] sm:text-xs font-mono text-amber-700 hover:text-amber-900 underline break-all leading-relaxed">https://drive.google.com/drive/folders/1bGRGZ6hBAkcMB1gGztoMGSxk2cLNcsg8?usp=sharing</a>
+                            </div>
+                            <div class="text-xs sm:text-sm font-black text-rose-500 bg-rose-50 px-4 py-3 rounded-lg border border-rose-100 flex items-start gap-1.5">
+                                <span class="shrink-0 mt-0.5">⚠️</span>
+                                <span>安裝完畢後，請務必「重新整理」此網頁，新字型才會生效！</span>
+                            </div>
                         </div>
-                        <div className="bg-slate-50 p-4 rounded-xl border border-slate-200 shadow-sm relative overflow-hidden">
-                          <div className="absolute top-0 left-0 w-1 h-full bg-blue-400"></div><h5 className="font-bold text-slate-700 text-sm md:text-base mb-2">方式 B：匯入學生名單</h5>
-                          <textarea className="w-full h-32 p-3 border border-slate-200 rounded-xl text-base bg-white custom-scrollbar resize-y focus:ring-2 focus:ring-blue-300 outline-none leading-relaxed" placeholder="1,王小明&#10;2,陳小華" value={settings.bulkText} onChange={(e) => setSettings({...settings, bulkText: e.target.value})} />
-                        </div>
-                      </section>
-                      <section>
-                        <h4 className="text-sm md:text-base font-bold text-slate-400 mb-3 border-b border-slate-100 pb-2 flex items-center gap-2">🔤 聯絡簿顯示字體</h4>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5 p-2 bg-slate-50 rounded-xl border border-slate-100">
-                          <label className="flex-1 cursor-pointer"><input type="radio" name="cbFont" value="sans" className="peer hidden" checked={settings.cbFont === 'sans'} onChange={(e)=>setSettings({...settings, cbFont: e.target.value})} /><div className="text-center py-3 h-full flex items-center justify-center rounded-lg text-sm md:text-base font-bold text-slate-500 peer-checked:bg-white peer-checked:text-pink-600 peer-checked:shadow-sm transition-all border border-transparent peer-checked:border-pink-100">黑體(預設)</div></label>
-                          <label className="flex-1 cursor-pointer"><input type="radio" name="cbFont" value="kai" className="peer hidden" checked={settings.cbFont === 'kai'} onChange={(e)=>setSettings({...settings, cbFont: e.target.value})} /><div className="text-center py-3 h-full flex items-center justify-center rounded-lg text-sm md:text-base font-bold text-slate-500 font-kai peer-checked:bg-white peer-checked:text-pink-600 peer-checked:shadow-sm transition-all border border-transparent peer-checked:border-pink-100">標楷體</div></label>
-                          <label className="flex-1 cursor-pointer"><input type="radio" name="cbFont" value="bopomofo" className="peer hidden" checked={settings.cbFont === 'bopomofo'} onChange={(e)=>setSettings({...settings, cbFont: e.target.value})} /><div className="text-center py-2 px-1 h-full flex flex-col items-center justify-center rounded-lg font-bold text-slate-500 font-bopomofo peer-checked:bg-white peer-checked:text-pink-600 peer-checked:shadow-sm transition-all border border-transparent peer-checked:border-pink-100 leading-tight"><span className="text-sm md:text-base">含漢字注音</span><span className="text-[10px] md:text-xs font-sans opacity-70 mt-0.5">(三種字型)</span></div></label>
-                          <label className="flex-1 cursor-pointer"><input type="radio" name="cbFont" value="zhuyinOnly" className="peer hidden" checked={settings.cbFont === 'zhuyinOnly'} onChange={(e)=>setSettings({...settings, cbFont: e.target.value})} /><div className="text-center py-2 px-1 h-full flex flex-col items-center justify-center rounded-lg font-bold text-slate-500 font-zhuyin-only peer-checked:bg-white peer-checked:text-pink-600 peer-checked:shadow-sm transition-all border border-transparent peer-checked:border-pink-100 leading-tight"><span className="text-sm md:text-base">僅注音</span><span className="text-[10px] md:text-xs font-sans opacity-70 mt-0.5">(文鼎寬字)</span></div></label>
-                        </div>
-                        <div className="bg-amber-50 p-4 rounded-xl border border-amber-200 text-amber-900 shadow-sm text-sm md:text-base">
-                          <h6 className="font-black mb-2 flex items-center gap-1.5 text-amber-700">💡 字型安裝說明</h6>
-                          <p className="text-xs md:text-sm mb-3 font-medium opacity-80 leading-relaxed">為確保聯絡簿的注音排版正確顯示，請先上網搜尋下載並在電腦安裝以下免費字型：</p>
-                          <div className="bg-white/60 rounded-lg p-3 border border-amber-200/50 mb-3 space-y-3">
-                            <div><span className="font-bold text-amber-700 text-xs md:text-sm px-2 py-1 bg-amber-100 rounded-md mr-2">對應：含漢字注音</span><ul className="list-disc ml-6 text-xs md:text-sm font-bold mt-2 space-y-1 text-amber-800"><li>王漢宗中楷體注音</li><li>文鼎中楷注音</li><li>全字庫注音體</li></ul></div>
-                            <div className="border-t border-amber-100 pt-3"><span className="font-bold text-blue-700 text-xs md:text-sm px-2 py-1 bg-blue-100 rounded-md mr-2">對應：僅注音</span><ul className="list-disc ml-6 text-xs md:text-sm font-bold mt-2 text-amber-800"><li>文鼎注音寬字</li></ul></div>
-                          </div>
-                          <div className="text-xs md:text-sm font-black text-rose-500 bg-rose-50 px-4 py-3 rounded-lg border border-rose-100 flex items-start gap-1.5"><span className="shrink-0 mt-0.5">⚠️</span><span>安裝完畢後，請務必「重新整理」此網頁，新字型才會生效！</span></div>
-                        </div>
-                      </section>
-                    </div>
-                  </div>
+                    </section>
                 </div>
-              )}
-
-              {isResetConfirmOpen && (
-                <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-[999999] p-4">
-                  <div className="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl">
-                    <div className="w-20 h-20 bg-red-100 text-red-500 rounded-full flex items-center justify-center mx-auto mb-6"><RotateCcw size={40} className="pointer-events-none"/></div>
-                    <h3 className="text-xl font-black text-slate-800 mb-3">確定重置打卡？</h3>
-                    <p className="text-slate-500 text-sm mb-6">所有的學生打卡狀態都將恢復為「未到」。</p>
-                    <div className="flex gap-4">
-                      <button type="button" onClickCapture={(e) => { e.stopPropagation(); setIsResetConfirmOpen(false); }} className="flex-1 py-4 bg-slate-100 text-slate-600 font-bold rounded-xl transition-colors hover:bg-slate-200">取消</button>
-                      <button type="button" onClickCapture={(e) => { e.stopPropagation(); setStudents(prev => prev.map(s => ({ ...s, arrivalTime: null, status: 'absent' }))); setIsResetConfirmOpen(false); showToast('✅ 狀態已全部重置！'); }} className="flex-1 py-4 bg-red-500 text-white font-bold rounded-xl shadow-lg transition-colors hover:bg-red-600">確定</button>
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
-          );
-        }
+        </div>
 
-        const root = ReactDOM.createRoot(document.getElementById('root'));
-        root.render(<SchoolCheckInKing />);
+        <!-- 重置確認彈窗 -->
+        <div id="modal-reset" role="dialog" aria-modal="true" aria-labelledby="modal-reset-title" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-[99999] p-4">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl">
+                <div class="w-20 h-20 bg-red-100 text-red-500 rounded-full flex items-center justify-center mx-auto mb-5">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                </div>
+                <h3 id="modal-reset-title" class="text-xl font-black text-slate-800 mb-2">確定重置打卡？</h3>
+                <p class="text-slate-500 text-sm mb-6">所有的學生打卡狀態都將恢復為「未到」。</p>
+                <div class="flex gap-3">
+                    <button id="btn-cancel-reset" type="button" class="flex-1 py-3.5 bg-slate-100 text-slate-600 font-bold rounded-xl transition-colors hover:bg-slate-200">取消</button>
+                    <button id="btn-confirm-reset" type="button" class="flex-1 py-3.5 bg-red-500 text-white font-bold rounded-xl shadow-lg transition-colors hover:bg-red-600">確定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 核心程式邏輯（純原生 JavaScript，單一檔案即可直接於瀏覽器或 GitHub Pages 執行） -->
+    <script>
+        (function () {
+            'use strict';
+
+            // --- 1. LocalStorage 鍵值與預設設定（向下相容舊版 king-v6 資料） ---
+            const STORAGE_KEYS = {
+                SETTINGS: 'king-v6-settings',
+                STUDENTS: 'king-v6-students',
+                CB_DATA: 'king-v6-cb-data',
+                TASK_DATA: 'king-v6-task-data'
+            };
+
+            const DEFAULT_SETTINGS = {
+                totalStudents: 30,
+                idealTime: '07:30',
+                taskEndTime: '08:30',
+                cbDirection: 'horizontal',
+                cbFont: 'sans',
+                cbFontSize: 32,
+                clockStyle: 0,
+                viewMode: 'both',
+                showTasks: true,
+                showListNumber: true,
+                emptyIds: '',
+                leaveIds: '',
+                clubIds: '',
+                bulkText: '',
+                leftPaneWidth: 45,
+                taskHeight: 30,
+                taskWidth: 30
+            };
+
+            const CLOCK_STYLES = [
+                {
+                    name: '數位霓虹',
+                    textClass: 'text-[#eaff00] font-mono drop-shadow-[0_0_8px_rgba(234,255,0,0.6)]',
+                    bgClass: 'bg-slate-900 px-5 sm:px-6 py-1.5 rounded-2xl'
+                },
+                {
+                    name: '圓潤泡泡',
+                    textClass: 'text-pink-500 font-black tracking-widest',
+                    bgClass: 'bg-white px-6 sm:px-8 py-2 rounded-full border-4 border-pink-100 shadow-inner'
+                },
+                {
+                    name: '黑板手寫',
+                    textClass: 'text-yellow-100 font-serif italic',
+                    bgClass: 'bg-[#2a453b] px-5 sm:px-6 py-1.5 rounded-lg border-2 border-white/20'
+                },
+                {
+                    name: '簡約卡片',
+                    textClass: 'text-slate-700 font-light',
+                    bgClass: 'bg-white px-5 sm:px-6 py-1.5 rounded-xl shadow-sm border border-slate-100'
+                },
+                {
+                    name: '經典木質',
+                    textClass: 'text-amber-900 font-serif font-bold',
+                    bgClass: 'bg-amber-100 px-5 sm:px-6 py-1.5 rounded-md border-b-4 border-amber-300 shadow-sm'
+                }
+            ];
+
+            // --- 2. 狀態管理與數值正規化 ---
+            function clampNumber(value, min, max, fallback) {
+                const n = Number(value);
+                if (!Number.isFinite(n)) return fallback;
+                return Math.min(max, Math.max(min, n));
+            }
+
+            function sanitizeSettings(raw) {
+                const merged = Object.assign({}, DEFAULT_SETTINGS, (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw : {});
+                const validDirs = ['horizontal', 'vertical'];
+                const validFonts = ['sans', 'kai', 'bopomofo', 'zhuyinOnly'];
+                const validModes = ['both', 'checkin', 'blackboard'];
+                const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+                return {
+                    totalStudents: Math.round(clampNumber(merged.totalStudents, 1, 100, DEFAULT_SETTINGS.totalStudents)),
+                    idealTime: timePattern.test(String(merged.idealTime || '')) ? String(merged.idealTime) : DEFAULT_SETTINGS.idealTime,
+                    taskEndTime: timePattern.test(String(merged.taskEndTime || '')) ? String(merged.taskEndTime) : DEFAULT_SETTINGS.taskEndTime,
+                    cbDirection: validDirs.includes(merged.cbDirection) ? merged.cbDirection : DEFAULT_SETTINGS.cbDirection,
+                    cbFont: validFonts.includes(merged.cbFont) ? merged.cbFont : DEFAULT_SETTINGS.cbFont,
+                    cbFontSize: Math.round(clampNumber(merged.cbFontSize, 16, 72, DEFAULT_SETTINGS.cbFontSize)),
+                    clockStyle: Math.floor(clampNumber(merged.clockStyle, 0, CLOCK_STYLES.length - 1, 0)),
+                    viewMode: validModes.includes(merged.viewMode) ? merged.viewMode : DEFAULT_SETTINGS.viewMode,
+                    showTasks: Boolean(merged.showTasks),
+                    showListNumber: Boolean(merged.showListNumber),
+                    emptyIds: typeof merged.emptyIds === 'string' ? merged.emptyIds : '',
+                    leaveIds: typeof merged.leaveIds === 'string' ? merged.leaveIds : '',
+                    clubIds: typeof merged.clubIds === 'string' ? merged.clubIds : '',
+                    bulkText: typeof merged.bulkText === 'string' ? merged.bulkText : '',
+                    leftPaneWidth: clampNumber(merged.leftPaneWidth, 20, 78, DEFAULT_SETTINGS.leftPaneWidth),
+                    taskHeight: clampNumber(merged.taskHeight, 12, 65, DEFAULT_SETTINGS.taskHeight),
+                    taskWidth: clampNumber(merged.taskWidth, 15, 55, DEFAULT_SETTINGS.taskWidth)
+                };
+            }
+
+            const initialSettings = sanitizeSettings(loadStorage(STORAGE_KEYS.SETTINGS, DEFAULT_SETTINGS, true));
+
+            const state = {
+                settings: initialSettings,
+                students: loadStorage(STORAGE_KEYS.STUDENTS, [], false),
+                contactBookData: loadStorage(STORAGE_KEYS.CB_DATA, {}, true),
+                taskData: loadStorage(STORAGE_KEYS.TASK_DATA, {}, true),
+                viewDate: new Date(),
+                isEditing: false,
+                leftPaneWidth: initialSettings.leftPaneWidth,
+                taskHeight: initialSettings.taskHeight,
+                taskWidth: initialSettings.taskWidth,
+                dragMode: null, // 'horizontal' | 'taskV' | 'taskW' | null
+                activePointerId: null,
+                dragTargetEl: null
+            };
+
+            let toastTimer = null;
+
+            // --- 3. 通用工具函式 ---
+            function loadStorage(key, fallback, mergeObject) {
+                try {
+                    const raw = window.localStorage.getItem(key);
+                    if (!raw) return Array.isArray(fallback) ? [...fallback] : { ...fallback };
+                    const parsed = JSON.parse(raw);
+                    if (mergeObject && parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                        return Object.assign({}, fallback, parsed);
+                    }
+                    if (Array.isArray(fallback)) {
+                        return Array.isArray(parsed) ? parsed : [...fallback];
+                    }
+                    return parsed !== null ? parsed : { ...fallback };
+                } catch (err) {
+                    console.warn('讀取儲存空間失敗：', err);
+                    return Array.isArray(fallback) ? [...fallback] : { ...fallback };
+                }
+            }
+
+            function saveStorage(key, value) {
+                try {
+                    window.localStorage.setItem(key, JSON.stringify(value));
+                } catch (err) {
+                    console.warn('寫入儲存空間失敗：', err);
+                }
+            }
+
+            function escapeHtml(str) {
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function formatDateKey(date) {
+                const d = date ? new Date(date) : new Date();
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${y}-${m}-${day}`;
+            }
+
+            function getWeekdayString(date) {
+                return ['日', '一', '二', '三', '四', '五', '六'][date.getDay()];
+            }
+
+            function showToast(msg) {
+                const el = document.getElementById('toast-container');
+                if (!el) return;
+                el.textContent = msg;
+                el.classList.remove('hidden', 'toast-animate');
+                // 強制重繪以重新觸發動畫
+                void el.offsetWidth;
+                el.classList.add('toast-animate');
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    el.classList.add('hidden');
+                    el.classList.remove('toast-animate');
+                }, 3200);
+            }
+
+            function parseIdList(text) {
+                if (!text) return [];
+                return String(text)
+                    .split(/[,，、\s]+/)
+                    .map(s => parseInt(s.trim(), 10))
+                    .filter(n => !isNaN(n) && n >= 1 && n <= 100);
+            }
+
+            function parseLines(text) {
+                if (!text) return [];
+                return String(text)
+                    .split(/\r?\n/)
+                    .map(line => line.trim())
+                    .filter(line => line.length > 0);
+            }
+
+            // --- 4. 資料初始化與名單同步 ---
+            function ensureDateDefaultContent() {
+                const key = formatDateKey(state.viewDate);
+                const todayKey = formatDateKey(new Date());
+                const day = state.viewDate.getDay();
+                const isWeekend = day === 0 || day === 6;
+                const isToday = key === todayKey;
+
+                let changedCB = false;
+                let changedTask = false;
+
+                if (state.contactBookData[key] === undefined) {
+                    state.contactBookData[key] = (isToday && !isWeekend)
+                        ? '國習P.30-P.32\n國作L3\n數作Ch.3\n明帶水彩用具\n交午餐回條\n做家事'
+                        : '';
+                    changedCB = true;
+                }
+                if (state.taskData[key] === undefined) {
+                    state.taskData[key] = (isToday && !isWeekend)
+                        ? '靜心晨讀10分鐘\n繳交今日作業\n抄寫聯絡簿'
+                        : '';
+                    changedTask = true;
+                }
+
+                if (changedCB) saveStorage(STORAGE_KEYS.CB_DATA, state.contactBookData);
+                if (changedTask) saveStorage(STORAGE_KEYS.TASK_DATA, state.taskData);
+            }
+
+            function rebuildStudentsFromSettings() {
+                const total = Math.round(clampNumber(state.settings.totalStudents, 1, 100, 30));
+                const baseList = Array.from({ length: total }, (_, i) => ({
+                    id: i + 1,
+                    name: '',
+                    type: 'normal'
+                }));
+
+                const emptyArr = parseIdList(state.settings.emptyIds);
+                const leaveArr = parseIdList(state.settings.leaveIds);
+                const clubArr = parseIdList(state.settings.clubIds);
+                const bulkText = (state.settings.bulkText || '').trim();
+
+                if (bulkText !== '') {
+                    const lines = bulkText.split(/\r?\n/).map(l => l.trim()).filter(l => l !== '');
+                    let autoId = 1;
+                    lines.forEach(line => {
+                        let name = line;
+                        let id = null;
+                        const match = line.match(/^(\d+)[\s,\.\t，、]+(.+)$/);
+                        if (match) {
+                            id = parseInt(match[1], 10);
+                            name = match[2].trim();
+                            autoId = id + 1;
+                        } else if (/^\d+$/.test(name)) {
+                            id = parseInt(name, 10);
+                            name = '';
+                            autoId = id + 1;
+                        } else {
+                            while (emptyArr.includes(autoId) && autoId <= total) {
+                                autoId++;
+                            }
+                            id = autoId;
+                            autoId++;
+                        }
+
+                        const target = baseList.find(s => s.id === id);
+                        if (target) {
+                            target.name = name;
+                            if (name === '空號') target.type = 'empty';
+                        }
+                    });
+                }
+
+                const prevMap = new Map(
+                    (Array.isArray(state.students) ? state.students : [])
+                        .filter(s => s && typeof s === 'object' && Number.isFinite(Number(s.id)))
+                        .map(s => [Number(s.id), s])
+                );
+
+                const validStatuses = ['absent', 'on-time', 'late'];
+
+                state.students = baseList.map(base => {
+                    const existing = prevMap.get(base.id) || { arrivalTime: null, status: 'absent' };
+                    let finalType = base.type;
+                    if (emptyArr.includes(base.id)) finalType = 'empty';
+                    else if (leaveArr.includes(base.id)) finalType = 'leave';
+                    else if (clubArr.includes(base.id)) finalType = 'club';
+
+                    const safeStatus = validStatuses.includes(existing.status) ? existing.status : 'absent';
+
+                    return {
+                        id: base.id,
+                        name: base.name,
+                        type: finalType,
+                        arrivalTime: existing.arrivalTime || null,
+                        status: safeStatus
+                    };
+                });
+
+                saveStorage(STORAGE_KEYS.STUDENTS, state.students);
+            }
+
+            // --- 5. 時鐘渲染 ---
+            function renderClockStyle() {
+                const btn = document.getElementById('clock-button');
+                const txt = document.getElementById('clock-text');
+                const idx = state.settings.clockStyle || 0;
+                const style = CLOCK_STYLES[idx] || CLOCK_STYLES[0];
+                btn.className = `cursor-pointer transition-all active:scale-95 ${style.bgClass}`;
+                txt.className = `text-3xl sm:text-4xl md:text-5xl font-bold ${style.textClass}`;
+            }
+
+            function updateClockTime() {
+                const txt = document.getElementById('clock-text');
+                if (!txt) return;
+                const now = new Date();
+                txt.textContent = now.toLocaleTimeString('zh-TW', { hour12: false });
+            }
+
+            // --- 6. 版面與檢視模式渲染 ---
+            function renderViewMode() {
+                const mode = state.settings.viewMode || 'both';
+                const paneCheckin = document.getElementById('pane-checkin');
+                const paneBlackboard = document.getElementById('pane-blackboard');
+                const dividerH = document.getElementById('divider-horizontal');
+                const workspace = document.getElementById('main-workspace');
+
+                workspace.style.setProperty('--left-pane-width', `${state.leftPaneWidth}%`);
+                workspace.style.setProperty('--right-pane-width', `${100 - state.leftPaneWidth}%`);
+
+                // 切換上方模式按鈕樣式
+                const modes = [
+                    { id: 'btn-mode-both', key: 'both' },
+                    { id: 'btn-mode-checkin', key: 'checkin' },
+                    { id: 'btn-mode-blackboard', key: 'blackboard' }
+                ];
+                modes.forEach(item => {
+                    const el = document.getElementById(item.id);
+                    const active = mode === item.key;
+                    el.className = `flex items-center gap-1.5 px-3 py-2 sm:px-4 sm:py-2.5 rounded-lg text-xs sm:text-sm font-black transition-all hover:bg-white/90 ${
+                        active ? 'bg-white shadow-md text-pink-600' : 'text-slate-500'
+                    }`;
+                    el.setAttribute('aria-pressed', active ? 'true' : 'false');
+                });
+
+                // 顯示/隱藏面板與設定寬度類別
+                paneCheckin.classList.remove('hidden', 'pane-left-both', 'lg:w-full');
+                paneBlackboard.classList.remove('hidden', 'pane-right-both', 'lg:w-full');
+
+                if (mode === 'both') {
+                    paneCheckin.classList.add('pane-left-both');
+                    paneBlackboard.classList.add('pane-right-both');
+                    dividerH.classList.remove('lg:hidden');
+                    dividerH.classList.add('lg:flex');
+                } else if (mode === 'checkin') {
+                    paneCheckin.classList.add('lg:w-full');
+                    paneBlackboard.classList.add('hidden');
+                    dividerH.classList.remove('lg:flex');
+                    dividerH.classList.add('lg:hidden');
+                } else {
+                    paneCheckin.classList.add('hidden');
+                    paneBlackboard.classList.add('lg:w-full');
+                    dividerH.classList.remove('lg:flex');
+                    dividerH.classList.add('lg:hidden');
+                }
+
+                // 切換檢視模式後同步重算打卡格線與聯絡簿防覆蓋安全邊界
+                updateStudentGridLayout();
+                requestAnimationFrame(() => applyTaskSafeBoundary(false));
+            }
+
+            // --- 7. 打卡區統計與學生卡片渲染 ---
+            function updateStudentGridLayout() {
+                const wrapper = document.getElementById('student-grid-wrapper');
+                const grid = document.getElementById('student-grid');
+                if (!wrapper || !grid) return;
+
+                const mode = state.settings.viewMode || 'both';
+                if (mode === 'blackboard') return;
+
+                const list = state.students || [];
+                const n = list.length;
+                if (n === 0) return;
+
+                const width = wrapper.clientWidth;
+                if (width <= 0) return;
+
+                const hasNames = list.some(s => s.name && s.name.trim() !== '');
+                const isDesktop = window.innerWidth >= 1024;
+                const height = wrapper.clientHeight;
+
+                let bestCols = 5;
+                let bestRows = Math.ceil(n / 5);
+                let cellW = 0;
+                let cellH = 0;
+                let gap = 8;
+
+                if (isDesktop && height > 0) {
+                    // 桌面版：在目前可視高度內自動挑選最佳欄數與列數，完整呈現 1～最後一號且不出現滾軸
+                    const idealRatio = hasNames ? 1.25 : 1.05;
+                    const minCols = Math.min(n, Math.max(1, Math.floor(Math.sqrt(n) * 0.6)));
+                    const maxCols = Math.min(n, Math.max(6, Math.ceil(Math.sqrt(n) * 2.2)));
+                    let bestScore = -1;
+
+                    for (let cols = minCols; cols <= maxCols; cols++) {
+                        const rows = Math.ceil(n / cols);
+                        const estGap = (rows >= 8 || cols >= 10) ? 5 : (rows >= 6 || cols >= 8 ? 6 : 8);
+                        const cw = (width - estGap * (cols - 1)) / cols;
+                        const ch = (height - estGap * (rows - 1)) / rows;
+                        if (cw <= 0 || ch <= 0) continue;
+
+                        const score = Math.min(cw / idealRatio, ch);
+                        const penalty = (hasNames && cw < 68) ? 0.78 : (cw < 44 ? 0.78 : 1);
+                        const finalScore = score * penalty;
+
+                        if (finalScore > bestScore) {
+                            bestScore = finalScore;
+                            bestCols = cols;
+                            bestRows = rows;
+                            cellW = cw;
+                            cellH = ch;
+                            gap = estGap;
+                        }
+                    }
+
+                    grid.style.height = '100%';
+                    grid.style.gridTemplateColumns = `repeat(${bestCols}, minmax(0, 1fr))`;
+                    grid.style.gridTemplateRows = `repeat(${bestRows}, minmax(0, 1fr))`;
+                    grid.style.setProperty('--cell-min-h', '0px');
+                } else {
+                    // 手機與直式平板：取消內部滾軸，依螢幕寬度自動排成緊湊多欄完整顯示所有號碼
+                    if (width < 400) bestCols = n > 30 ? 6 : 5;
+                    else if (width < 600) bestCols = n > 36 ? 7 : (n > 25 ? 6 : 5);
+                    else if (width < 840) bestCols = n > 42 ? 8 : (n > 24 ? 6 : 5);
+                    else bestCols = n > 48 ? 10 : (n > 30 ? 8 : 6);
+
+                    bestCols = Math.min(n, bestCols);
+                    bestRows = Math.ceil(n / bestCols);
+                    gap = width < 480 ? 5 : 7;
+                    cellW = (width - gap * (bestCols - 1)) / bestCols;
+                    cellH = Math.max(hasNames ? 62 : 52, Math.min(82, Math.round(cellW * (hasNames ? 0.92 : 0.85))));
+
+                    grid.style.height = 'auto';
+                    grid.style.gridTemplateColumns = `repeat(${bestCols}, minmax(0, 1fr))`;
+                    grid.style.gridTemplateRows = `repeat(${bestRows}, auto)`;
+                    grid.style.setProperty('--cell-min-h', `${cellH}px`);
+                }
+
+                // 依卡片實際寬高動態計算字體、間距與圓角，確保文字清晰且不溢出裁切
+                const clampInt = (val, min, max) => Math.max(min, Math.min(max, Math.round(val)));
+                const idSize = hasNames
+                    ? clampInt(Math.min(cellH * 0.30, cellW * 0.30), 12, 36)
+                    : clampInt(Math.min(cellH * 0.44, cellW * 0.40), 13, 44);
+                const nameSize = clampInt(Math.min(cellH * 0.19, cellW * 0.20), 10, 19);
+                const badgeSize = clampInt(Math.min(cellH * 0.14, cellW * 0.14), 9, 13);
+
+                const isCompact = cellH < 56 || cellW < 62;
+                const isMedium = cellH < 74 || cellW < 80;
+
+                const padY = isCompact ? 1 : (isMedium ? 2 : 4);
+                const padX = isCompact ? 2 : (isMedium ? 3 : 6);
+                const badgePy = isCompact ? 0 : (isMedium ? 1 : 2);
+                const badgePx = isCompact ? 4 : (isMedium ? 6 : 8);
+                const mb = isCompact ? 0 : (isMedium ? 1 : 2);
+                const radius = isCompact ? 10 : (isMedium ? 12 : 16);
+
+                grid.style.setProperty('--cell-gap', `${gap}px`);
+                grid.style.setProperty('--cell-id-size', `${idSize}px`);
+                grid.style.setProperty('--cell-name-size', `${nameSize}px`);
+                grid.style.setProperty('--cell-badge-size', `${badgeSize}px`);
+                grid.style.setProperty('--cell-pad-y', `${padY}px`);
+                grid.style.setProperty('--cell-pad-x', `${padX}px`);
+                grid.style.setProperty('--cell-badge-py', `${badgePy}px`);
+                grid.style.setProperty('--cell-badge-px', `${badgePx}px`);
+                grid.style.setProperty('--cell-mb', `${mb}px`);
+                grid.style.setProperty('--cell-radius', `${radius}px`);
+            }
+
+            // 統計規則：僅針對 normal 學生計算已到／遲到／未到，避免與請假、社團或空號重複計數
+            function computeStats() {
+                const list = state.students || [];
+                const normalStudents = list.filter(s => s.type === 'normal');
+                return {
+                    total: list.filter(s => s.type !== 'empty').length,
+                    present: normalStudents.filter(s => s.status === 'on-time' || s.status === 'late').length,
+                    late: normalStudents.filter(s => s.status === 'late').length,
+                    absent: normalStudents.filter(s => s.status === 'absent').length,
+                    leave: list.filter(s => s.type === 'leave').length,
+                    club: list.filter(s => s.type === 'club').length
+                };
+            }
+
+            function renderStatsAndStudents() {
+                const stats = computeStats();
+                const statsBar = document.getElementById('stats-bar');
+                const badges = [
+                    { label: '應到', value: stats.total, cls: 'border-blue-200 bg-blue-50/80 text-blue-600 hover:bg-blue-100' },
+                    { label: '已到', value: stats.present, cls: 'border-emerald-200 bg-emerald-50/80 text-emerald-600 hover:bg-emerald-100' },
+                    { label: '遲到', value: stats.late, cls: 'border-red-200 bg-red-50/80 text-red-600 hover:bg-red-100' },
+                    { label: '未到', value: stats.absent, cls: 'border-amber-300 bg-amber-50/80 text-amber-700 hover:bg-amber-100' },
+                    { label: '請假', value: stats.leave, cls: 'border-purple-200 bg-purple-50/80 text-purple-600 hover:bg-purple-100' },
+                    { label: '社團', value: stats.club, cls: 'border-cyan-200 bg-cyan-50/80 text-cyan-600 hover:bg-cyan-100' }
+                ];
+
+                statsBar.innerHTML = badges.map(b => (
+                    `<div class="flex items-baseline gap-1 px-2.5 py-1 sm:px-4 sm:py-1 rounded-full border ${b.cls} shadow-sm min-w-[68px] sm:min-w-[82px] justify-center transition-colors shrink-0">` +
+                    `<span class="text-[11px] sm:text-xs font-bold opacity-80">${b.label}:</span>` +
+                    `<span class="text-sm sm:text-lg font-black">${b.value}</span>` +
+                    `</div>`
+                )).join('');
+
+                const grid = document.getElementById('student-grid');
+                grid.innerHTML = (state.students || []).map(s => {
+                    if (s.type === 'empty') {
+                        return `<div class="student-empty flex items-center justify-center bg-slate-50 text-slate-300 font-black border-2 border-dashed border-slate-100 w-full h-full min-w-0 min-h-0 overflow-hidden select-none">${s.id}</div>`;
+                    }
+
+                    const isNormal = s.type === 'normal';
+                    const isLeave = s.type === 'leave';
+                    const isClub = s.type === 'club';
+                    const isAbsent = isNormal && s.status === 'absent';
+                    const isLate = isNormal && s.status === 'late';
+                    const isOnTime = isNormal && s.status === 'on-time';
+
+                    // 優先判定請假／社團，避免已打卡後才改列請假或社團時顏色與文字不一致
+                    let cardCls = 'cursor-default';
+                    if (isLeave) {
+                        cardCls = 'bg-orange-50 border-orange-300 text-orange-700 opacity-95';
+                    } else if (isClub) {
+                        cardCls = 'bg-purple-50 border-purple-300 text-purple-700 opacity-95';
+                    } else if (isAbsent) {
+                        cardCls = 'bg-white border-slate-200 text-slate-600 hover:border-pink-300 hover:bg-pink-50 active:scale-95 hover:-translate-y-0.5 cursor-pointer';
+                    } else if (isOnTime) {
+                        cardCls = 'bg-emerald-50 border-emerald-400 text-emerald-800';
+                    } else if (isLate) {
+                        cardCls = 'bg-red-50 border-red-300 text-red-700';
+                    }
+
+                    const statusBadgeCls = isAbsent
+                        ? 'bg-slate-100 text-slate-400'
+                        : 'bg-white/90 shadow-sm';
+                    const statusText = isLeave ? '請假' : isClub ? '社團' : (s.arrivalTime || '未到');
+                    const nameHtml = s.name
+                        ? `<span class="student-name font-black truncate w-full px-0.5 text-center tracking-wide pointer-events-none">${escapeHtml(s.name)}</span>`
+                        : '';
+
+                    return (
+                        `<button type="button" data-student-id="${s.id}" class="student-btn relative flex flex-col items-center justify-center border-2 transition-all duration-200 shadow-sm w-full h-full min-w-0 min-h-0 overflow-hidden ${cardCls}">` +
+                        `<span class="student-id font-black pointer-events-none">${s.id}</span>` +
+                        nameHtml +
+                        `<span class="student-badge font-black rounded-full tracking-wide shrink-0 pointer-events-none whitespace-nowrap ${statusBadgeCls}">${escapeHtml(statusText)}</span>` +
+                        `</button>`
+                    );
+                }).join('');
+
+                updateStudentGridLayout();
+            }
+
+            function handleCheckIn(id) {
+                const student = state.students.find(s => s.id === id);
+                if (!student || student.type !== 'normal' || student.status !== 'absent') return;
+
+                const now = new Date();
+                const timeStr = now.toLocaleTimeString('zh-TW', {
+                    hour12: false,
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+
+                // 修正整點（如 08:00）分鐘為 0 時的判斷，並以分鐘精度比對確保與卡片顯示 HH:MM 完全一致
+                const [rawH, rawM] = (state.settings.idealTime || '07:30').split(':').map(Number);
+                const idealH = Number.isFinite(rawH) ? rawH : 7;
+                const idealM = Number.isFinite(rawM) ? rawM : 30;
+                const nowTotalMinutes = now.getHours() * 60 + now.getMinutes();
+                const idealTotalMinutes = idealH * 60 + idealM;
+
+                student.arrivalTime = timeStr;
+                student.status = nowTotalMinutes <= idealTotalMinutes ? 'on-time' : 'late';
+
+                saveStorage(STORAGE_KEYS.STUDENTS, state.students);
+                renderStatsAndStudents();
+            }
+
+            // --- 8. 聯絡簿與早自習任務渲染（含注音特殊字校正） ---
+            function getFontClass() {
+                const f = state.settings.cbFont;
+                if (f === 'bopomofo') return 'font-bopomofo';
+                if (f === 'zhuyinOnly') return 'font-zhuyin-only';
+                if (f === 'kai') return 'font-kai';
+                return 'font-sans';
+            }
+
+            function renderFormattedText(text) {
+                const isVertical = state.settings.cbDirection === 'vertical';
+                const isZhuyinOnly = state.settings.cbFont === 'zhuyinOnly';
+                const isBopomofo = state.settings.cbFont === 'bopomofo';
+
+                const splitRegex = /([a-zA-Z]+[\.\-]?[0-9]+[\.\)]?|[a-zA-Z0-9]+[\.\)]?|[\-\/]|數|卷)/;
+                const tokenRegex = /^([a-zA-Z]+[\.\-]?[0-9]+[\.\)]?|[a-zA-Z0-9]+[\.\)]?|[\-\/])$/;
+
+                return String(text).split(splitRegex).map(part => {
+                    if (!part) return '';
+
+                    if ((part === '數' || part === '卷') && (isZhuyinOnly || isBopomofo)) {
+                        if (isZhuyinOnly) {
+                            const sub = part === '數' ? '述' : '眷';
+                            return `<span style="font-size:1.65em;line-height:1;vertical-align:middle;text-align:center;">${sub}</span>`;
+                        }
+
+                        const zhuyinMarkup = part === '數'
+                            ? `<span style="margin-bottom:0.05em;">ㄕ</span><span style="position:relative;display:inline-block;">ㄨ<span style="position:absolute;top:-0.15em;left:100%;margin-left:0.05em;font-size:0.9em;font-weight:bold;line-height:1;">ˋ</span></span>`
+                            : `<span style="margin-bottom:0.02em;">ㄐ</span><span style="margin-bottom:0.02em;">ㄩ</span><span style="position:relative;display:inline-block;">ㄢ<span style="position:absolute;top:-0.15em;left:100%;margin-left:0.05em;font-size:0.9em;font-weight:bold;line-height:1;">ˋ</span></span>`;
+
+                        if (isBopomofo && isVertical) {
+                            const zySize = part === '數' ? '0.38em' : '0.28em';
+                            return (
+                                `<span style="display:inline-block;position:relative;width:1em;height:1em;vertical-align:middle;font-family:'標楷體','DFKai-SB','BiauKai',serif;">` +
+                                `<span style="position:absolute;top:50%;left:28%;transform:translate(-50%,-50%);font-size:0.95em;display:flex;align-items:center;justify-content:center;line-height:1;letter-spacing:normal;">${part}</span>` +
+                                `<span style="position:absolute;top:50%;left:98%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:${zySize};line-height:1.1;font-family:sans-serif;writing-mode:horizontal-tb;letter-spacing:normal;">${zhuyinMarkup}</span>` +
+                                `</span>`
+                            );
+                        }
+
+                        const zySizeH = part === '數' ? '0.45em' : '0.32em';
+                        return (
+                            `<span style="display:inline-flex;align-items:center;position:relative;vertical-align:middle;font-family:'標楷體','DFKai-SB','BiauKai',serif;margin-right:0.1em;">` +
+                            `<span style="line-height:1;letter-spacing:normal;">${part}</span>` +
+                            `<span style="display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:${zySizeH};line-height:1.1;padding-left:0.02em;font-family:sans-serif;writing-mode:horizontal-tb;letter-spacing:normal;">${zhuyinMarkup}</span>` +
+                            `</span>`
+                        );
+                    }
+
+                    if (tokenRegex.test(part) && part.length <= 6) {
+                        const isDash = part === '-';
+                        const margin = (isBopomofo && !isVertical) ? '0 0.1em 0 0.2em' : '0 0.1em';
+                        const weight = isZhuyinOnly ? '900' : 'normal';
+                        const fSize = isZhuyinOnly ? '1.4em' : '1em';
+                        const transform = (isVertical && isDash) ? 'rotate(90deg)' : 'none';
+                        const pos = (isBopomofo && !isVertical) ? 'relative' : 'static';
+                        const top = (isBopomofo && !isVertical) ? '-0.15em' : '0';
+                        const tcyCls = isVertical ? 'tate-chu-yoko' : '';
+                        return `<span class="${tcyCls} inline-block font-sans" style="margin:${margin};font-weight:${weight};vertical-align:middle;font-size:${fSize};letter-spacing:normal;transform:${transform};position:${pos};top:${top};">${escapeHtml(part)}</span>`;
+                    }
+
+                    if (isZhuyinOnly) {
+                        return `<span style="font-size:1.65em;line-height:1;vertical-align:middle;text-align:center;">${escapeHtml(part)}</span>`;
+                    }
+
+                    const posText = (isBopomofo && !isVertical) ? 'relative' : 'static';
+                    const topText = (isBopomofo && !isVertical) ? '-0.15em' : '0';
+                    return `<span style="vertical-align:middle;line-height:1.2;position:${posText};top:${topText};">${escapeHtml(part)}</span>`;
+                }).join('');
+            }
+
+            function renderBlackboard(syncEditorValues) {
+                ensureDateDefaultContent();
+
+                const key = formatDateKey(state.viewDate);
+                const isVertical = state.settings.cbDirection === 'vertical';
+                const fontSize = state.settings.cbFontSize || 32;
+                const fontClass = getFontClass();
+                const letterSpacing = state.settings.cbFont === 'bopomofo' ? '0.1em' : '0.05em';
+                const lineHeight = (isVertical && state.settings.cbFont === 'bopomofo') ? '2.5' : '1.8';
+
+                // 日期與工具列狀態
+                const dateBtn = document.getElementById('btn-today-date');
+                dateBtn.textContent = `${state.viewDate.getMonth() + 1}月${state.viewDate.getDate()}日 (星期${getWeekdayString(state.viewDate)})`;
+
+                document.getElementById('label-font-size').textContent = String(fontSize);
+                document.getElementById('label-task-end-time').textContent = `(${state.settings.taskEndTime || '08:30'} 前)`;
+
+                const btnNum = document.getElementById('btn-toggle-num');
+                btnNum.className = `px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg border text-xs sm:text-sm font-bold transition-colors shadow-sm shrink-0 ${
+                    state.settings.showListNumber ? 'bg-white/20 border-white/40 text-white' : 'border-white/20 text-white/60 hover:bg-white/10'
+                }`;
+
+                const btnTask = document.getElementById('btn-toggle-task');
+                btnTask.className = `px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg border text-xs sm:text-sm font-bold transition-colors shadow-sm shrink-0 ${
+                    state.settings.showTasks ? 'bg-white/20 border-white/40 text-white' : 'border-white/20 text-white/60 hover:bg-white/10'
+                }`;
+
+                const btnDir = document.getElementById('btn-toggle-dir');
+                btnDir.textContent = isVertical ? '直式' : '橫式';
+                btnDir.className = `px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg border text-xs sm:text-sm font-bold transition-colors shadow-sm shrink-0 ${
+                    isVertical ? 'bg-white/20 border-white/40 text-white' : 'border-white/20 text-white/60 hover:bg-white/10'
+                }`;
+
+                const btnEdit = document.getElementById('btn-toggle-edit');
+                btnEdit.textContent = state.isEditing ? '完成' : '編輯';
+                btnEdit.className = `px-4 py-1.5 sm:px-5 sm:py-2 rounded-lg text-xs sm:text-sm font-black transition-all shadow-md shrink-0 ${
+                    state.isEditing ? 'bg-[#ffd54f] text-[#6b4423] ring-2 ring-white/50' : 'bg-[#ffd54f]/90 hover:bg-[#ffd54f] text-[#6b4423]'
+                }`;
+
+                // 容器方向（直式左右排、橫式上下排）
+                const contentArea = document.getElementById('content-area-container');
+                contentArea.className = `flex-1 flex overflow-hidden z-10 relative pb-6 ${isVertical ? 'flex-row-reverse' : 'flex-col'}`;
+
+                const cbWrapper = document.getElementById('cb-wrapper');
+                cbWrapper.className = `flex-1 min-h-0 min-w-0 overflow-auto blackboard-scrollbar relative ${isVertical ? 'px-5 sm:px-8 py-4' : 'px-5 sm:px-9 py-4'}`;
+
+                // 任務拖曳條、提示標籤位置與任務區顯示狀態
+                const dividerTask = document.getElementById('divider-task');
+                const dividerTaskBar = document.getElementById('divider-task-bar');
+                const dividerSafeHint = document.getElementById('divider-safe-hint');
+                const taskWrapper = document.getElementById('task-wrapper');
+
+                if (state.settings.showTasks) {
+                    if (isVertical) {
+                        dividerTask.className = 'relative w-6 h-full cursor-col-resize flex flex-col justify-center items-center group z-30 shrink-0 select-none touch-none';
+                        dividerTask.title = '按住拖曳調整任務區寬度';
+                        dividerTask.setAttribute('aria-orientation', 'vertical');
+                        dividerTaskBar.className = 'border-l-[4px] h-1/2 border-solid rounded-full border-white/25 group-hover:border-[#ffd54f]/70 transition-colors';
+                        if (dividerSafeHint) {
+                            dividerSafeHint.classList.remove('left-1/2', '-translate-x-1/2', '-top-7');
+                            dividerSafeHint.classList.add('left-full', 'ml-2', 'top-3');
+                        }
+                        taskWrapper.className = 'flex flex-col relative shrink-0 pl-5 sm:pl-7 pr-2 pt-4 pb-4 overflow-hidden';
+                        taskWrapper.style.width = `${state.taskWidth}%`;
+                        taskWrapper.style.height = '100%';
+                    } else {
+                        dividerTask.className = 'relative w-full h-5 cursor-row-resize flex flex-row justify-center items-center group z-30 shrink-0 select-none touch-none mt-1';
+                        dividerTask.title = '按住拖曳調整任務區高度';
+                        dividerTask.setAttribute('aria-orientation', 'horizontal');
+                        dividerTaskBar.className = 'border-b-[4px] w-1/2 border-solid rounded-full border-white/25 group-hover:border-[#ffd54f]/70 transition-colors';
+                        if (dividerSafeHint) {
+                            dividerSafeHint.classList.remove('left-full', 'ml-2', 'top-3');
+                            dividerSafeHint.classList.add('left-1/2', '-translate-x-1/2', '-top-7');
+                        }
+                        taskWrapper.className = 'flex flex-col relative shrink-0 px-5 sm:px-9 pb-4 overflow-hidden';
+                        taskWrapper.style.width = '100%';
+                        taskWrapper.style.height = `${state.taskHeight}%`;
+                    }
+                } else {
+                    dividerTask.classList.add('hidden');
+                    taskWrapper.classList.add('hidden');
+                }
+
+                // 編輯模式 vs 檢視模式
+                const cbDisplay = document.getElementById('cb-display');
+                const cbEditor = document.getElementById('cb-editor');
+                const taskDisplay = document.getElementById('task-display');
+                const taskEditor = document.getElementById('task-editor');
+
+                const editorFontClass = state.settings.cbFont === 'zhuyinOnly' ? 'font-sans' : fontClass;
+
+                if (state.isEditing) {
+                    cbDisplay.classList.add('hidden');
+                    cbEditor.classList.remove('hidden');
+                    taskDisplay.classList.add('hidden');
+                    taskEditor.classList.remove('hidden');
+
+                    cbEditor.className = `w-full h-full min-h-[180px] bg-black/25 rounded-xl p-4 resize-none outline-none text-[#f8f9fa] placeholder-white/40 text-xl border border-white/15 blackboard-scrollbar ${editorFontClass}`;
+                    cbEditor.style.writingMode = isVertical ? 'vertical-rl' : 'horizontal-tb';
+                    cbEditor.style.letterSpacing = letterSpacing;
+
+                    taskEditor.className = `w-full flex-1 min-h-0 min-w-0 bg-black/25 rounded-xl p-3 resize-none outline-none text-[#f8f9fa] placeholder-white/40 border border-white/15 blackboard-scrollbar ${editorFontClass}`;
+                    taskEditor.style.writingMode = isVertical ? 'vertical-rl' : 'horizontal-tb';
+                    taskEditor.style.letterSpacing = letterSpacing;
+                    taskEditor.style.fontSize = `${Math.min(fontSize, 32)}px`;
+
+                    if (syncEditorValues) {
+                        cbEditor.value = state.contactBookData[key] || '';
+                        taskEditor.value = state.taskData[key] || '';
+                    }
+                } else {
+                    cbDisplay.classList.remove('hidden');
+                    cbEditor.classList.add('hidden');
+                    taskDisplay.classList.remove('hidden');
+                    taskEditor.classList.add('hidden');
+
+                    // 渲染聯絡簿清單
+                    const cbItems = parseLines(state.contactBookData[key]);
+                    cbDisplay.className = `text-[#f8f9fa] w-full min-h-full ${fontClass}`;
+                    cbDisplay.style.fontSize = `${fontSize}px`;
+                    cbDisplay.style.writingMode = isVertical ? 'vertical-rl' : 'horizontal-tb';
+                    cbDisplay.style.lineHeight = lineHeight;
+                    cbDisplay.style.textShadow = '1px 1px 2px rgba(0,0,0,0.5)';
+
+                    if (!isVertical) {
+                        const rowCount = Math.min(4, Math.max(1, cbItems.length));
+                        cbDisplay.style.display = 'grid';
+                        cbDisplay.style.gridTemplateRows = `repeat(${rowCount}, auto)`;
+                        cbDisplay.style.gridAutoFlow = 'column';
+                        cbDisplay.style.columnGap = '3.5rem';
+                        cbDisplay.style.rowGap = '1.25rem';
+                        cbDisplay.style.alignContent = 'start';
+                    } else {
+                        cbDisplay.style.display = 'block';
+                        cbDisplay.style.gridTemplateRows = '';
+                        cbDisplay.style.gridAutoFlow = '';
+                        cbDisplay.style.columnGap = '';
+                        cbDisplay.style.rowGap = '';
+                        cbDisplay.style.alignContent = '';
+                    }
+
+                    if (cbItems.length === 0) {
+                        cbDisplay.innerHTML = `<div data-empty-placeholder="true" class="text-white/35 italic text-xl font-sans w-fit" style="writing-mode:horizontal-tb;">目前沒有聯絡簿內容...</div>`;
+                    } else {
+                        const circleSize = Math.round(fontSize * 1.15);
+                        const circleFont = Math.round(fontSize * 0.65);
+                        cbDisplay.innerHTML = cbItems.map((item, idx) => {
+                            const numHtml = state.settings.showListNumber
+                                ? `<div class="shrink-0 rounded-full bg-[#ffd54f] text-[#2b3a2f] flex items-center justify-center font-black shadow-sm font-sans" style="width:${circleSize}px;height:${circleSize}px;font-size:${circleFont}px;margin-bottom:${isVertical ? '0.45em' : '0'};writing-mode:horizontal-tb;letter-spacing:normal;">${idx + 1}</div>`
+                                : '';
+                            const verticalMarginCls = idx < cbItems.length - 1 ? 'ml-8 sm:ml-10' : 'ml-0';
+                            return (
+                                `<div class="flex break-inside-avoid ${isVertical ? `items-center ${verticalMarginCls} mb-0` : 'items-center gap-3'}">` +
+                                numHtml +
+                                `<div class="leading-snug" style="letter-spacing:${letterSpacing};">${renderFormattedText(item)}</div>` +
+                                `</div>`
+                            );
+                        }).join('');
+                    }
+
+                    // 渲染早自習任務清單
+                    const taskItems = parseLines(state.taskData[key]);
+                    taskDisplay.className = `text-white/90 w-full flex-1 min-h-0 min-w-0 overflow-auto blackboard-scrollbar ${fontClass}`;
+                    taskDisplay.style.fontSize = `${fontSize}px`;
+                    taskDisplay.style.textShadow = '1px 1px 2px rgba(0,0,0,0.5)';
+                    taskDisplay.style.writingMode = isVertical ? 'vertical-rl' : 'horizontal-tb';
+                    taskDisplay.style.lineHeight = lineHeight;
+
+                    if (!isVertical) {
+                        taskDisplay.style.display = 'flex';
+                        taskDisplay.style.flexWrap = 'wrap';
+                        taskDisplay.style.columnGap = '2rem';
+                        taskDisplay.style.rowGap = '0.85rem';
+                        taskDisplay.style.alignContent = 'flex-start';
+                    } else {
+                        taskDisplay.style.display = 'block';
+                        taskDisplay.style.flexWrap = '';
+                        taskDisplay.style.columnGap = '';
+                        taskDisplay.style.rowGap = '';
+                        taskDisplay.style.alignContent = '';
+                    }
+
+                    if (taskItems.length === 0) {
+                        taskDisplay.innerHTML = `<div class="text-white/35 italic text-sm font-sans" style="writing-mode:horizontal-tb;">目前沒有設定早自習任務...</div>`;
+                    } else {
+                        taskDisplay.innerHTML = taskItems.map(item => (
+                            `<div class="flex break-inside-avoid ${isVertical ? 'items-center ml-7 mb-0' : 'items-center gap-2.5'}">` +
+                            `<div class="w-5 h-5 border-[3px] border-[#ffd54f] rounded-sm shrink-0" style="margin-bottom:${isVertical ? '0.5rem' : '0'};"></div>` +
+                            `<span class="leading-snug" style="letter-spacing:${letterSpacing};">${renderFormattedText(item)}</span>` +
+                            `</div>`
+                        )).join('');
+                    }
+                }
+
+                // 立即計算並套用防覆蓋安全邊界，並於下一幀重排後再次確認
+                applyTaskSafeBoundary(false);
+                requestAnimationFrame(() => applyTaskSafeBoundary(false));
+            }
+
+            // --- 9. 設定彈窗欄位同步 ---
+            function syncSettingsModalInputs() {
+                document.getElementById('set-ideal-time').value = state.settings.idealTime || '07:30';
+                document.getElementById('set-task-end-time').value = state.settings.taskEndTime || '08:30';
+                document.getElementById('set-total-students').value = state.settings.totalStudents || 30;
+                document.getElementById('set-empty-ids').value = state.settings.emptyIds || '';
+                document.getElementById('set-leave-ids').value = state.settings.leaveIds || '';
+                document.getElementById('set-club-ids').value = state.settings.clubIds || '';
+                document.getElementById('set-bulk-text').value = state.settings.bulkText || '';
+
+                const currentFont = state.settings.cbFont || 'sans';
+                document.querySelectorAll('input[name="cbFont"]').forEach(radio => {
+                    radio.checked = radio.value === currentFont;
+                });
+            }
+
+            // --- 10. 匯出與匯入 ---
+            function triggerDownload(content, fileName, mimeType) {
+                try {
+                    const blob = new Blob([content], { type: mimeType });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = fileName;
+                    document.body.appendChild(a);
+                    a.click();
+                    setTimeout(() => {
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                    }, 150);
+                    showToast('✅ 檔案已開始下載！');
+                } catch (err) {
+                    console.error(err);
+                    showToast('⚠️ 瀏覽器阻擋了檔案下載，請確認權限或改用新分頁開啟。');
+                }
+            }
+
+            function csvCell(value) {
+                return `"${String(value ?? '').replace(/"/g, '""')}"`;
+            }
+
+            function exportCSV() {
+                const dateStr = formatDateKey(state.viewDate);
+                const cbText = state.contactBookData[dateStr] || '';
+                const taskText = state.taskData[dateStr] || '';
+                const stats = computeStats();
+
+                let csv = '\uFEFF';
+                csv += `報表日期,${dateStr}\n\n`;
+                csv += `【今日聯絡簿】\n${csvCell(cbText)}\n\n`;
+                csv += `【早自習任務】\n${csvCell(taskText)}\n\n`;
+                csv += `【出缺席統計】\n應到,已到,遲到,未到,請假,社團\n`;
+                csv += `${stats.total},${stats.present},${stats.late},${stats.absent},${stats.leave},${stats.club}\n\n`;
+                csv += `【學生打卡明細】\n座號,姓名,狀態,打卡時間\n`;
+
+                state.students.forEach(s => {
+                    if (s.type === 'empty') return;
+                    let statusText = '未到';
+                    let arrivalText = '';
+                    if (s.type === 'leave') {
+                        statusText = '請假';
+                    } else if (s.type === 'club') {
+                        statusText = '社團';
+                    } else if (s.status === 'on-time') {
+                        statusText = '準時';
+                        arrivalText = s.arrivalTime || '';
+                    } else if (s.status === 'late') {
+                        statusText = '遲到';
+                        arrivalText = s.arrivalTime || '';
+                    }
+                    csv += `${s.id},${csvCell(s.name || '')},${statusText},${arrivalText}\n`;
+                });
+
+                triggerDownload(csv, `⭐學生打卡報表_${dateStr}.csv`, 'text/csv;charset=utf-8;');
+            }
+
+            function exportJSON() {
+                state.settings.leftPaneWidth = state.leftPaneWidth;
+                state.settings.taskHeight = state.taskHeight;
+                state.settings.taskWidth = state.taskWidth;
+
+                const payload = {
+                    version: 6,
+                    exportedAt: new Date().toISOString(),
+                    settings: state.settings,
+                    students: state.students,
+                    contactBookData: state.contactBookData,
+                    taskData: state.taskData
+                };
+                triggerDownload(
+                    JSON.stringify(payload, null, 2),
+                    `⭐學生打卡＆數位聯絡簿⭐_備份_${formatDateKey(new Date())}.json`,
+                    'application/json'
+                );
+            }
+
+            function handleImportJSON(file) {
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const json = JSON.parse(ev.target.result);
+                        if (!json || typeof json !== 'object' || Array.isArray(json)) {
+                            throw new Error('JSON 根結構無效');
+                        }
+
+                        const hasValidSection = Boolean(
+                            (json.settings && typeof json.settings === 'object' && !Array.isArray(json.settings)) ||
+                            Array.isArray(json.students) ||
+                            (json.contactBookData && typeof json.contactBookData === 'object' && !Array.isArray(json.contactBookData)) ||
+                            (json.taskData && typeof json.taskData === 'object' && !Array.isArray(json.taskData))
+                        );
+
+                        if (!hasValidSection) {
+                            throw new Error('檔案缺少有效的備份資料欄位');
+                        }
+
+                        if (json.settings && typeof json.settings === 'object' && !Array.isArray(json.settings)) {
+                            state.settings = sanitizeSettings(Object.assign({}, state.settings, json.settings));
+                            state.leftPaneWidth = state.settings.leftPaneWidth;
+                            state.taskHeight = state.settings.taskHeight;
+                            state.taskWidth = state.settings.taskWidth;
+                            saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+                        }
+                        if (Array.isArray(json.students)) {
+                            state.students = json.students;
+                            saveStorage(STORAGE_KEYS.STUDENTS, state.students);
+                        }
+                        if (json.contactBookData && typeof json.contactBookData === 'object' && !Array.isArray(json.contactBookData)) {
+                            state.contactBookData = Object.assign({}, state.contactBookData, json.contactBookData);
+                            saveStorage(STORAGE_KEYS.CB_DATA, state.contactBookData);
+                        }
+                        if (json.taskData && typeof json.taskData === 'object' && !Array.isArray(json.taskData)) {
+                            state.taskData = Object.assign({}, state.taskData, json.taskData);
+                            saveStorage(STORAGE_KEYS.TASK_DATA, state.taskData);
+                        }
+
+                        rebuildStudentsFromSettings();
+                        renderAll(true);
+                        showToast('✅ 備份匯入成功！');
+                    } catch (err) {
+                        console.error(err);
+                        showToast('❌ 匯入失敗，請確認選擇正確的 JSON 備份檔。');
+                    }
+                };
+                reader.onerror = () => {
+                    showToast('❌ 檔案讀取失敗，請重試。');
+                };
+                reader.readAsText(file);
+            }
+
+            // --- 11. 防覆蓋安全邊界計算與拖曳調整面板大小 ---
+            function computeTaskSafeBounds() {
+                const isVertical = state.settings.cbDirection === 'vertical';
+                const container = document.getElementById('content-area-container');
+                const cbWrapper = document.getElementById('cb-wrapper');
+                const cbDisplay = document.getElementById('cb-display');
+                const divider = document.getElementById('divider-task');
+
+                const defaultMin = isVertical ? 15 : 12;
+                const defaultMax = isVertical ? 55 : 65;
+
+                if (!container || !cbWrapper || !state.settings.showTasks) {
+                    return { minPct: defaultMin, maxPct: defaultMax, maxSafePct: defaultMax, isSafeLimited: false };
+                }
+
+                const containerCs = window.getComputedStyle(container);
+                const padTop = parseFloat(containerCs.paddingTop) || 0;
+                const padBottom = parseFloat(containerCs.paddingBottom) || 0;
+                const padLeft = parseFloat(containerCs.paddingLeft) || 0;
+                const padRight = parseFloat(containerCs.paddingRight) || 0;
+
+                const innerH = container.clientHeight - padTop - padBottom;
+                const innerW = container.clientWidth - padLeft - padRight;
+                const totalAxisPx = isVertical ? innerW : innerH;
+
+                if (totalAxisPx <= 0) {
+                    return { minPct: defaultMin, maxPct: defaultMax, maxSafePct: defaultMax, isSafeLimited: false };
+                }
+
+                const dividerCs = divider ? window.getComputedStyle(divider) : null;
+                const dividerPx = divider
+                    ? (isVertical
+                        ? divider.offsetWidth + (parseFloat(dividerCs.marginLeft) || 0) + (parseFloat(dividerCs.marginRight) || 0)
+                        : divider.offsetHeight + (parseFloat(dividerCs.marginTop) || 0) + (parseFloat(dividerCs.marginBottom) || 0))
+                    : 24;
+
+                const cbCs = window.getComputedStyle(cbWrapper);
+                const fontSize = state.settings.cbFontSize || 32;
+
+                // 即時偵測聯絡簿文字實際佔用的空間（px）
+                let requiredCbPx = 0;
+
+                if (state.isEditing) {
+                    requiredCbPx = isVertical ? Math.min(240, totalAxisPx * 0.45) : Math.min(200, totalAxisPx * 0.35);
+                } else if (cbDisplay) {
+                    const children = Array.from(cbDisplay.children);
+                    const isEmptyPlaceholder = children.length === 1 && children[0].hasAttribute('data-empty-placeholder');
+
+                    if (children.length === 0 || isEmptyPlaceholder) {
+                        requiredCbPx = isVertical ? 140 : 88;
+                    } else if (isVertical) {
+                        // 直式模式（vertical-rl）：從最右側文字到最左側文字的實際寬度跨距
+                        const cbDisplayRect = cbDisplay.getBoundingClientRect();
+                        let maxRight = -Infinity;
+                        let minLeft = Infinity;
+
+                        children.forEach(el => {
+                            const r = el.getBoundingClientRect();
+                            if (r.width === 0 && r.height === 0) return;
+                            if (r.right > maxRight) maxRight = r.right;
+                            if (r.left < minLeft) minLeft = r.left;
+                        });
+
+                        const contentW = minLeft < Infinity
+                            ? Math.max(0, maxRight - minLeft, cbDisplayRect.right - minLeft)
+                            : 0;
+                        const cbPadX = (parseFloat(cbCs.paddingLeft) || 0) + (parseFloat(cbCs.paddingRight) || 0);
+                        const vScrollBarW = Math.max(
+                            0,
+                            cbWrapper.offsetWidth - cbWrapper.clientWidth,
+                            cbWrapper.scrollHeight > cbWrapper.clientHeight + 2 ? 10 : 0
+                        );
+                        // 預留注音偏移與粉筆陰影安全緩衝
+                        const safetyBuffer = Math.max(18, Math.round(fontSize * 0.35));
+                        requiredCbPx = Math.ceil(contentW + cbPadX + vScrollBarW + safetyBuffer);
+                    } else {
+                        // 橫式模式（horizontal-tb）：從最頂部文字到最底部文字的實際高度跨距
+                        const cbDisplayRect = cbDisplay.getBoundingClientRect();
+                        let minTop = Infinity;
+                        let maxBottom = -Infinity;
+
+                        children.forEach(el => {
+                            const r = el.getBoundingClientRect();
+                            if (r.width === 0 && r.height === 0) return;
+                            if (r.top < minTop) minTop = r.top;
+                            if (r.bottom > maxBottom) maxBottom = r.bottom;
+                        });
+
+                        const contentH = minTop < Infinity
+                            ? Math.max(0, maxBottom - minTop, maxBottom - cbDisplayRect.top)
+                            : 0;
+                        const cbPadY = (parseFloat(cbCs.paddingTop) || 0) + (parseFloat(cbCs.paddingBottom) || 0);
+                        const hScrollBarH = Math.max(
+                            0,
+                            cbWrapper.offsetHeight - cbWrapper.clientHeight,
+                            cbWrapper.scrollWidth > cbWrapper.clientWidth + 2 ? 10 : 0
+                        );
+                        // 預留文字下延與粉筆陰影安全緩衝
+                        const safetyBuffer = Math.max(14, Math.round(fontSize * 0.28));
+                        requiredCbPx = Math.ceil(contentH + cbPadY + hScrollBarH + safetyBuffer);
+                    }
+                }
+
+                // 任務區最小可讀保留空間（確保黃色標題列與早自習任務內容永遠可見且可捲動）
+                const taskWrapper = document.getElementById('task-wrapper');
+                const taskBadge = document.getElementById('task-header-badge') || (taskWrapper ? taskWrapper.firstElementChild : null);
+                const taskDisplay = document.getElementById('task-display');
+                const taskCs = taskWrapper ? window.getComputedStyle(taskWrapper) : null;
+                let minTaskPx = 0;
+
+                if (isVertical) {
+                    const taskPadX = taskCs
+                        ? (parseFloat(taskCs.paddingLeft) || 0) + (parseFloat(taskCs.paddingRight) || 0)
+                        : 36;
+                    const firstTaskItem = (!state.isEditing && taskDisplay) ? taskDisplay.firstElementChild : null;
+                    const measuredColW = firstTaskItem ? firstTaskItem.getBoundingClientRect().width : 0;
+                    const minContentW = state.isEditing
+                        ? Math.max(110, Math.ceil(Math.min(fontSize, 32) * 3))
+                        : Math.max(76, Math.ceil(fontSize * 2.1), Math.min(Math.ceil(fontSize * 3), Math.ceil(measuredColW + 16)));
+                    const neededMinW = Math.ceil(taskPadX + Math.max(120, minContentW));
+                    minTaskPx = Math.min(neededMinW, Math.max(140, totalAxisPx * 0.34), totalAxisPx * 0.45);
+                } else {
+                    const taskPadY = taskCs
+                        ? (parseFloat(taskCs.paddingTop) || 0) + (parseFloat(taskCs.paddingBottom) || 0)
+                        : 16;
+                    let badgeTotalH = 42;
+                    if (taskBadge) {
+                        const badgeCs = window.getComputedStyle(taskBadge);
+                        badgeTotalH = Math.ceil(
+                            taskBadge.offsetHeight +
+                            (parseFloat(badgeCs.marginTop) || 0) +
+                            (parseFloat(badgeCs.marginBottom) || 0)
+                        );
+                    }
+                    const firstTaskItem = (!state.isEditing && taskDisplay) ? taskDisplay.firstElementChild : null;
+                    const measuredRowH = firstTaskItem ? firstTaskItem.getBoundingClientRect().height : 0;
+                    const minContentH = state.isEditing
+                        ? Math.max(76, Math.ceil(Math.min(fontSize, 32) * 2.2))
+                        : Math.max(54, Math.ceil(fontSize * 1.65), Math.min(Math.ceil(fontSize * 2.5), Math.ceil(measuredRowH + 12)));
+                    const neededMinH = Math.ceil(taskPadY + badgeTotalH + minContentH);
+                    minTaskPx = Math.min(neededMinH, Math.max(112, totalAxisPx * 0.36), totalAxisPx * 0.45);
+                }
+
+                const minPct = Math.min(defaultMax, Math.max(defaultMin, (minTaskPx / totalAxisPx) * 100));
+
+                // 計算不覆蓋聯絡簿文字的最大任務區百分比
+                const maxSafeTaskPx = totalAxisPx - dividerPx - requiredCbPx;
+                const maxSafePct = (maxSafeTaskPx / totalAxisPx) * 100;
+                const finalMaxPct = Math.max(minPct, Math.min(defaultMax, maxSafePct));
+                const isSafeLimited = maxSafePct < defaultMax;
+
+                return {
+                    minPct,
+                    maxPct: finalMaxPct,
+                    maxSafePct,
+                    isSafeLimited
+                };
+            }
+
+            function updateDividerBoundaryFeedback(isHit) {
+                const bar = document.getElementById('divider-task-bar');
+                const hint = document.getElementById('divider-safe-hint');
+                if (bar) {
+                    bar.classList.toggle('!border-amber-400', Boolean(isHit));
+                    bar.classList.toggle('shadow-[0_0_12px_rgba(251,191,36,0.9)]', Boolean(isHit));
+                }
+                if (hint) {
+                    hint.classList.toggle('hidden', !isHit);
+                }
+            }
+
+            function applyTaskSafeBoundary(updatePreference) {
+                if (!state.settings.showTasks) return;
+                const taskWrapper = document.getElementById('task-wrapper');
+                if (!taskWrapper || taskWrapper.classList.contains('hidden')) return;
+
+                const isVertical = state.settings.cbDirection === 'vertical';
+                const bounds = computeTaskSafeBounds();
+                const preferred = isVertical ? state.taskWidth : state.taskHeight;
+                const safePct = Math.max(bounds.minPct, Math.min(bounds.maxPct, preferred));
+
+                if (isVertical) {
+                    taskWrapper.style.width = `${safePct}%`;
+                    if (updatePreference) state.taskWidth = safePct;
+                } else {
+                    taskWrapper.style.height = `${safePct}%`;
+                    if (updatePreference) state.taskHeight = safePct;
+                }
+            }
+
+            function handlePointerMove(clientX, clientY) {
+                if (state.dragMode === 'horizontal') {
+                    const workspace = document.getElementById('main-workspace');
+                    if (workspace) {
+                        const rect = workspace.getBoundingClientRect();
+                        const cs = window.getComputedStyle(workspace);
+                        const padLeft = parseFloat(cs.paddingLeft) || 0;
+                        const padRight = parseFloat(cs.paddingRight) || 0;
+                        const innerW = rect.width - padLeft - padRight;
+                        if (innerW > 0) {
+                            // 精準以內容區寬度計算百分比，使拖曳條中心與游標完全貼合無偏移
+                            const rawWidth = ((clientX - (rect.left + padLeft)) / innerW) * 100;
+                            const clampedWidth = Math.min(78, Math.max(20, rawWidth));
+                            state.leftPaneWidth = clampedWidth;
+                            workspace.style.setProperty('--left-pane-width', `${clampedWidth}%`);
+                            workspace.style.setProperty('--right-pane-width', `${100 - clampedWidth}%`);
+                            applyTaskSafeBoundary(false);
+                        }
+                    }
+                } else if (state.dragMode === 'taskV') {
+                    const container = document.getElementById('content-area-container');
+                    if (container) {
+                        const rect = container.getBoundingClientRect();
+                        const cs = window.getComputedStyle(container);
+                        const padTop = parseFloat(cs.paddingTop) || 0;
+                        const padBottom = parseFloat(cs.paddingBottom) || 0;
+                        const innerH = container.clientHeight - padTop - padBottom;
+                        if (innerH > 0) {
+                            const divider = document.getElementById('divider-task');
+                            const dCs = divider ? window.getComputedStyle(divider) : null;
+                            const dividerTotalH = divider
+                                ? divider.offsetHeight + (parseFloat(dCs.marginTop) || 0) + (parseFloat(dCs.marginBottom) || 0)
+                                : 24;
+                            const contentBottom = rect.bottom - padBottom;
+                            const desiredTaskPx = contentBottom - clientY - (dividerTotalH / 2);
+                            const rawH = (desiredTaskPx / innerH) * 100;
+                            const bounds = computeTaskSafeBounds();
+                            const clampedH = Math.min(bounds.maxPct, Math.max(bounds.minPct, rawH));
+                            state.taskHeight = clampedH;
+                            document.getElementById('task-wrapper').style.height = `${clampedH}%`;
+                            updateDividerBoundaryFeedback(bounds.isSafeLimited && rawH > bounds.maxPct + 0.3);
+                        }
+                    }
+                } else if (state.dragMode === 'taskW') {
+                    const container = document.getElementById('content-area-container');
+                    if (container) {
+                        const rect = container.getBoundingClientRect();
+                        const cs = window.getComputedStyle(container);
+                        const padLeft = parseFloat(cs.paddingLeft) || 0;
+                        const padRight = parseFloat(cs.paddingRight) || 0;
+                        const innerW = container.clientWidth - padLeft - padRight;
+                        if (innerW > 0) {
+                            const divider = document.getElementById('divider-task');
+                            const dCs = divider ? window.getComputedStyle(divider) : null;
+                            const dividerTotalW = divider
+                                ? divider.offsetWidth + (parseFloat(dCs.marginLeft) || 0) + (parseFloat(dCs.marginRight) || 0)
+                                : 24;
+                            const contentLeft = rect.left + padLeft;
+                            const desiredTaskPx = clientX - contentLeft - (dividerTotalW / 2);
+                            const rawW = (desiredTaskPx / innerW) * 100;
+                            const bounds = computeTaskSafeBounds();
+                            const clampedW = Math.min(bounds.maxPct, Math.max(bounds.minPct, rawW));
+                            state.taskWidth = clampedW;
+                            document.getElementById('task-wrapper').style.width = `${clampedW}%`;
+                            updateDividerBoundaryFeedback(bounds.isSafeLimited && rawW > bounds.maxPct + 0.3);
+                        }
+                    }
+                }
+            }
+
+            function onPointerMoveWindow(e) {
+                if (!state.dragMode) return;
+                if (state.activePointerId !== null && e.pointerId !== state.activePointerId) return;
+                handlePointerMove(e.clientX, e.clientY);
+            }
+
+            function endDrag() {
+                if (!state.dragMode) return;
+
+                // 拖曳結束時記憶最新分屏與任務區比例
+                state.settings.leftPaneWidth = Math.round(state.leftPaneWidth * 10) / 10;
+                state.settings.taskHeight = Math.round(state.taskHeight * 10) / 10;
+                state.settings.taskWidth = Math.round(state.taskWidth * 10) / 10;
+                saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+
+                if (state.dragTargetEl && state.activePointerId !== null) {
+                    try {
+                        state.dragTargetEl.releasePointerCapture(state.activePointerId);
+                    } catch (_) {
+                        // 忽略已釋放的 pointer capture
+                    }
+                }
+
+                state.dragMode = null;
+                state.activePointerId = null;
+                state.dragTargetEl = null;
+
+                document.body.classList.remove('select-none');
+                document.body.style.cursor = '';
+                document.getElementById('divider-horizontal-bar').classList.remove('bg-pink-500', 'scale-y-110');
+                document.getElementById('divider-task-bar').classList.remove('border-[#ffd54f]');
+                updateDividerBoundaryFeedback(false);
+                window.removeEventListener('pointermove', onPointerMoveWindow);
+                window.removeEventListener('pointerup', endDrag);
+                window.removeEventListener('pointercancel', endDrag);
+            }
+
+            function startDrag(mode, e) {
+                if (e.pointerType === 'mouse' && e.button !== 0) return;
+                e.preventDefault();
+
+                state.dragMode = mode;
+                state.activePointerId = e.pointerId;
+                state.dragTargetEl = e.currentTarget;
+
+                if (e.currentTarget && typeof e.currentTarget.setPointerCapture === 'function') {
+                    try {
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                    } catch (_) {
+                        // 部分舊版環境不支援時退回 window 監聽
+                    }
+                }
+
+                document.body.classList.add('select-none');
+                document.body.style.cursor = mode === 'taskV' ? 'row-resize' : 'col-resize';
+                if (mode === 'horizontal') {
+                    document.getElementById('divider-horizontal-bar').classList.add('bg-pink-500', 'scale-y-110');
+                } else {
+                    document.getElementById('divider-task-bar').classList.add('border-[#ffd54f]');
+                }
+                window.addEventListener('pointermove', onPointerMoveWindow);
+                window.addEventListener('pointerup', endDrag);
+                window.addEventListener('pointercancel', endDrag);
+            }
+
+            // --- 12. 完整渲染與事件綁定 ---
+            function renderAll(syncEditors) {
+                renderClockStyle();
+                renderViewMode();
+                renderStatsAndStudents();
+                renderBlackboard(Boolean(syncEditors));
+            }
+
+            function unlockStudentFromInput() {
+                const input = document.getElementById('input-unlock-id');
+                const id = parseInt(input.value, 10);
+                const target = state.students.find(s => s.id === id);
+                if (!target) {
+                    showToast('⚠️ 找不到此座號');
+                    return;
+                }
+                target.arrivalTime = null;
+                target.status = 'absent';
+                saveStorage(STORAGE_KEYS.STUDENTS, state.students);
+                renderStatsAndStudents();
+                input.value = '';
+                showToast(`🔓 已解鎖 ${id} 號學生狀態`);
+            }
+
+            function bindEvents() {
+                // 檢視模式按鈕
+                document.getElementById('btn-mode-both').addEventListener('click', () => {
+                    state.settings.viewMode = 'both';
+                    saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+                    renderViewMode();
+                });
+                document.getElementById('btn-mode-checkin').addEventListener('click', () => {
+                    state.settings.viewMode = 'checkin';
+                    saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+                    renderViewMode();
+                });
+                document.getElementById('btn-mode-blackboard').addEventListener('click', () => {
+                    state.settings.viewMode = 'blackboard';
+                    saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+                    renderViewMode();
+                });
+
+                // 時鐘樣式切換
+                document.getElementById('clock-button').addEventListener('click', () => {
+                    state.settings.clockStyle = ((state.settings.clockStyle || 0) + 1) % CLOCK_STYLES.length;
+                    saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+                    renderClockStyle();
+                });
+
+                // 學生打卡（事件委派）
+                document.getElementById('student-grid').addEventListener('click', (e) => {
+                    const btn = e.target.closest('.student-btn');
+                    if (!btn) return;
+                    const id = parseInt(btn.getAttribute('data-student-id'), 10);
+                    if (!isNaN(id)) handleCheckIn(id);
+                });
+
+                // 匯出與匯入
+                document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+                document.getElementById('btn-export-json').addEventListener('click', exportJSON);
+                document.getElementById('input-import-json').addEventListener('change', (e) => {
+                    if (e.target.files && e.target.files[0]) {
+                        handleImportJSON(e.target.files[0]);
+                    }
+                    e.target.value = '';
+                });
+
+                // 日期切換
+                document.getElementById('btn-prev-day').addEventListener('click', () => {
+                    state.viewDate = new Date(state.viewDate.getTime() - 86400000);
+                    renderBlackboard(true);
+                });
+                document.getElementById('btn-next-day').addEventListener('click', () => {
+                    state.viewDate = new Date(state.viewDate.getTime() + 86400000);
+                    renderBlackboard(true);
+                });
+                document.getElementById('btn-today-date').addEventListener('click', () => {
+                    state.viewDate = new Date();
+                    renderBlackboard(true);
+                    showToast('📅 已切換回今天');
+                });
+
+                // 黑板工具按鈕
+                document.getElementById('btn-font-minus').addEventListener('click', () => {
+                    state.settings.cbFontSize = Math.max(16, (state.settings.cbFontSize || 32) - 2);
+                    saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+                    renderBlackboard(false);
+                });
+                document.getElementById('btn-font-plus').addEventListener('click', () => {
+                    state.settings.cbFontSize = Math.min(72, (state.settings.cbFontSize || 32) + 2);
+                    saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+                    renderBlackboard(false);
+                });
+                document.getElementById('btn-toggle-num').addEventListener('click', () => {
+                    state.settings.showListNumber = !state.settings.showListNumber;
+                    saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+                    renderBlackboard(false);
+                });
+                document.getElementById('btn-toggle-task').addEventListener('click', () => {
+                    state.settings.showTasks = !state.settings.showTasks;
+                    saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+                    renderBlackboard(false);
+                });
+                document.getElementById('btn-toggle-dir').addEventListener('click', () => {
+                    state.settings.cbDirection = state.settings.cbDirection === 'horizontal' ? 'vertical' : 'horizontal';
+                    saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+                    renderBlackboard(false);
+                });
+                document.getElementById('btn-toggle-edit').addEventListener('click', () => {
+                    state.isEditing = !state.isEditing;
+                    renderBlackboard(state.isEditing);
+                    if (state.isEditing) {
+                        document.getElementById('cb-editor').focus();
+                    }
+                });
+
+                // 聯絡簿與任務編輯即時儲存（不重繪 DOM，確保中文注音輸入順暢）
+                document.getElementById('cb-editor').addEventListener('input', (e) => {
+                    const key = formatDateKey(state.viewDate);
+                    state.contactBookData[key] = e.target.value;
+                    saveStorage(STORAGE_KEYS.CB_DATA, state.contactBookData);
+                });
+                document.getElementById('task-editor').addEventListener('input', (e) => {
+                    const key = formatDateKey(state.viewDate);
+                    state.taskData[key] = e.target.value;
+                    saveStorage(STORAGE_KEYS.TASK_DATA, state.taskData);
+                });
+
+                // 拖曳條事件（Pointer Events 同步支援滑鼠、觸控螢幕與觸控筆）
+                document.getElementById('divider-horizontal').addEventListener('pointerdown', (e) => {
+                    startDrag('horizontal', e);
+                });
+                document.getElementById('divider-task').addEventListener('pointerdown', (e) => {
+                    startDrag(state.settings.cbDirection === 'vertical' ? 'taskW' : 'taskV', e);
+                });
+
+                // 設定彈窗開關
+                const modalSettings = document.getElementById('modal-settings');
+                document.getElementById('btn-open-settings').addEventListener('click', () => {
+                    syncSettingsModalInputs();
+                    modalSettings.classList.remove('hidden');
+                });
+                document.getElementById('btn-close-settings').addEventListener('click', () => {
+                    modalSettings.classList.add('hidden');
+                });
+                modalSettings.addEventListener('click', (e) => {
+                    if (e.target === modalSettings) modalSettings.classList.add('hidden');
+                });
+
+                // 設定欄位即時變更
+                document.getElementById('set-ideal-time').addEventListener('change', (e) => {
+                    state.settings.idealTime = e.target.value || '07:30';
+                    saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+                });
+                document.getElementById('set-task-end-time').addEventListener('change', (e) => {
+                    state.settings.taskEndTime = e.target.value || '08:30';
+                    saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+                    renderBlackboard(false);
+                });
+                const totalStudentsInput = document.getElementById('set-total-students');
+                totalStudentsInput.addEventListener('input', (e) => {
+                    const val = parseInt(e.target.value, 10);
+                    if (!isNaN(val) && val >= 1 && val <= 100) {
+                        state.settings.totalStudents = val;
+                        saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+                        rebuildStudentsFromSettings();
+                        renderStatsAndStudents();
+                    }
+                });
+                totalStudentsInput.addEventListener('blur', (e) => {
+                    e.target.value = String(state.settings.totalStudents || 30);
+                });
+
+                ['set-empty-ids', 'set-leave-ids', 'set-club-ids', 'set-bulk-text'].forEach(id => {
+                    const keyMap = {
+                        'set-empty-ids': 'emptyIds',
+                        'set-leave-ids': 'leaveIds',
+                        'set-club-ids': 'clubIds',
+                        'set-bulk-text': 'bulkText'
+                    };
+                    document.getElementById(id).addEventListener('input', (e) => {
+                        state.settings[keyMap[id]] = e.target.value;
+                        saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+                        rebuildStudentsFromSettings();
+                        renderStatsAndStudents();
+                    });
+                });
+
+                // 強制解鎖座號（支援按鈕點擊與按 Enter 送出）
+                document.getElementById('btn-unlock-student').addEventListener('click', unlockStudentFromInput);
+                document.getElementById('input-unlock-id').addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        unlockStudentFromInput();
+                    }
+                });
+
+                // 字體單選切換
+                document.querySelectorAll('input[name="cbFont"]').forEach(radio => {
+                    radio.addEventListener('change', (e) => {
+                        state.settings.cbFont = e.target.value;
+                        saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+                        renderBlackboard(false);
+                    });
+                });
+
+                // 重置確認彈窗
+                const modalReset = document.getElementById('modal-reset');
+                document.getElementById('btn-open-reset').addEventListener('click', () => {
+                    modalReset.classList.remove('hidden');
+                });
+                document.getElementById('btn-cancel-reset').addEventListener('click', () => {
+                    modalReset.classList.add('hidden');
+                });
+                modalReset.addEventListener('click', (e) => {
+                    if (e.target === modalReset) modalReset.classList.add('hidden');
+                });
+                document.getElementById('btn-confirm-reset').addEventListener('click', () => {
+                    state.students = state.students.map(s => ({
+                        id: s.id,
+                        name: s.name,
+                        type: s.type,
+                        arrivalTime: null,
+                        status: 'absent'
+                    }));
+                    saveStorage(STORAGE_KEYS.STUDENTS, state.students);
+                    renderStatsAndStudents();
+                    modalReset.classList.add('hidden');
+                    showToast('✅ 所有學生打卡狀態已重置！');
+                });
+
+                // 鍵盤 Esc 快捷關閉彈窗
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape') {
+                        modalSettings.classList.add('hidden');
+                        modalReset.classList.add('hidden');
+                    }
+                });
+            }
+
+            // --- 13. 啟動應用程式 ---
+            function initApp() {
+                try {
+                    rebuildStudentsFromSettings();
+                    bindEvents();
+                    renderAll(true);
+                    updateClockTime();
+                    setInterval(updateClockTime, 1000);
+
+                    // 監聽視窗與分屏尺寸變化，即時重算打卡格線與聯絡簿防覆蓋安全邊界
+                    const gridWrapper = document.getElementById('student-grid-wrapper');
+                    if (gridWrapper && typeof ResizeObserver !== 'undefined') {
+                        const gridRo = new ResizeObserver(() => {
+                            requestAnimationFrame(updateStudentGridLayout);
+                        });
+                        gridRo.observe(gridWrapper);
+                    }
+                    const contentArea = document.getElementById('content-area-container');
+                    if (contentArea && typeof ResizeObserver !== 'undefined') {
+                        const contentRo = new ResizeObserver(() => {
+                            requestAnimationFrame(() => applyTaskSafeBoundary(false));
+                        });
+                        contentRo.observe(contentArea);
+                    }
+                    if (document.fonts && document.fonts.ready) {
+                        document.fonts.ready.then(() => {
+                            requestAnimationFrame(() => applyTaskSafeBoundary(false));
+                        });
+                    }
+                    window.addEventListener('resize', () => {
+                        requestAnimationFrame(() => {
+                            updateStudentGridLayout();
+                            applyTaskSafeBoundary(false);
+                        });
+                    });
+                } catch (err) {
+                    console.error('應用程式啟動錯誤：', err);
+                    showToast('⚠️ 系統初始化發生異常，請重新整理頁面。');
+                }
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', initApp);
+            } else {
+                initApp();
+            }
+        })();
     </script>
 </body>
 </html>
