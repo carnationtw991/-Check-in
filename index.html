@@ -160,6 +160,11 @@
                 flex: 1 1 0%;
                 min-width: 0;
             }
+            /* 關閉頂部提示列後，自動將釋放出的高度補給打卡區與聯絡簿黑板 */
+            #app-root.tip-hidden #pane-checkin,
+            #app-root.tip-hidden #pane-blackboard {
+                height: calc(100dvh - 120px);
+            }
         }
     </style>
 </head>
@@ -175,9 +180,12 @@
         <!-- 浮動 Toast 提示訊息 -->
         <div id="toast-container" role="status" aria-live="polite" class="hidden fixed top-20 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-2xl shadow-[0_10px_40px_rgba(0,0,0,0.45)] z-[999999] font-bold text-sm text-center tracking-wide border-2 border-white/20 pointer-events-none max-w-[90vw]"></div>
 
-        <!-- 頂部全螢幕使用建議提示列 -->
-        <div class="flex-none bg-gradient-to-r from-pink-500 via-rose-400 to-amber-400 text-white text-center py-1.5 px-3 text-xs sm:text-sm font-black tracking-wide shadow-sm z-40">
-            💡 建議將視窗全螢幕使用，效果最佳
+        <!-- 頂部全螢幕使用建議提示列（可點擊右側按鈕關閉） -->
+        <div id="fullscreen-tip-banner" class="flex-none relative bg-gradient-to-r from-pink-500 via-rose-400 to-amber-400 text-white text-center py-1.5 pl-9 pr-9 text-xs sm:text-sm font-black tracking-wide shadow-sm z-40">
+            <span>💡 建議將視窗全螢幕使用，效果最佳</span>
+            <button id="btn-close-fullscreen-tip" type="button" title="關閉提示" aria-label="關閉全螢幕使用建議提示" class="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center rounded-full bg-white/20 hover:bg-white/35 active:scale-95 text-white transition-all">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" class="pointer-events-none" aria-hidden="true"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+            </button>
         </div>
 
         <!-- 頂部導覽與操作工具列 -->
@@ -539,7 +547,8 @@
                 bulkText: '',
                 leftPaneWidth: 45,
                 taskHeight: 30,
-                taskWidth: 30
+                taskWidth: 30,
+                hideFullscreenTip: false
             };
 
             const CLOCK_STYLES = [
@@ -601,7 +610,8 @@
                     bulkText: typeof merged.bulkText === 'string' ? merged.bulkText : '',
                     leftPaneWidth: clampNumber(merged.leftPaneWidth, 20, 78, DEFAULT_SETTINGS.leftPaneWidth),
                     taskHeight: clampNumber(merged.taskHeight, 12, 65, DEFAULT_SETTINGS.taskHeight),
-                    taskWidth: clampNumber(merged.taskWidth, 15, 55, DEFAULT_SETTINGS.taskWidth)
+                    taskWidth: clampNumber(merged.taskWidth, 15, 55, DEFAULT_SETTINGS.taskWidth),
+                    hideFullscreenTip: Boolean(merged.hideFullscreenTip)
                 };
             }
 
@@ -1832,7 +1842,20 @@
             }
 
             // --- 12. 完整渲染與事件綁定 ---
+            function renderFullscreenTip() {
+                const banner = document.getElementById('fullscreen-tip-banner');
+                const root = document.getElementById('app-root');
+                const isHidden = Boolean(state.settings.hideFullscreenTip);
+                if (banner) {
+                    banner.classList.toggle('hidden', isHidden);
+                }
+                if (root) {
+                    root.classList.toggle('tip-hidden', isHidden);
+                }
+            }
+
             function renderAll(syncEditors) {
+                renderFullscreenTip();
                 renderClockStyle();
                 renderViewMode();
                 renderStatsAndStudents();
@@ -1856,6 +1879,20 @@
             }
 
             function bindEvents() {
+                // 關閉頂部全螢幕使用建議提示列並記憶狀態
+                const btnCloseTip = document.getElementById('btn-close-fullscreen-tip');
+                if (btnCloseTip) {
+                    btnCloseTip.addEventListener('click', () => {
+                        state.settings.hideFullscreenTip = true;
+                        saveStorage(STORAGE_KEYS.SETTINGS, state.settings);
+                        renderFullscreenTip();
+                        requestAnimationFrame(() => {
+                            updateStudentGridLayout();
+                            applyTaskSafeBoundary(false);
+                        });
+                    });
+                }
+
                 // 檢視模式按鈕
                 document.getElementById('btn-mode-both').addEventListener('click', () => {
                     state.settings.viewMode = 'both';
